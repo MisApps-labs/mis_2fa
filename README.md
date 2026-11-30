@@ -10,7 +10,6 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="Licencia: GPL v3" src="https://img.shields.io/badge/licencia-GPLv3-blue.svg"></a>
-  <a href="https://github.com/MisApps-labs/mis_2fa/actions/workflows/android.yml"><img alt="CI" src="https://github.com/MisApps-labs/mis_2fa/actions/workflows/android.yml/badge.svg"></a>
   <img alt="Android 8.0+" src="https://img.shields.io/badge/Android-8.0%2B-3DDC84.svg">
 </p>
 
@@ -117,8 +116,6 @@ cd mis_2fa
    ```
 2. Copia `keystore.properties.example` a `keystore.properties` y rellénalo. Ese fichero está en `.gitignore`.
 3. Ejecuta `./gradlew assembleRelease`. El APK queda en `app/build/outputs/apk/release/`.
-
-Para firmar en GitHub Actions, consulta [CONTRIBUTING.md](CONTRIBUTING.md#publicar-una-versión).
 
 ## Estructura del proyecto
 

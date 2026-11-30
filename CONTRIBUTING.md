@@ -39,15 +39,5 @@ Al contribuir aceptas que tu código se publique bajo la licencia **GPL v3 o pos
 1. Actualiza `versionCode` y `versionName` en `app/build.gradle.kts` y añade la entrada en [CHANGELOG.md](CHANGELOG.md).
    Añade también las novedades de la ficha de la tienda en `fastlane/metadata/android/<idioma>/changelogs/<versionCode>.txt` (máx. 500 caracteres).
 2. Crea y sube una etiqueta: `git tag v1.0.0 && git push origin v1.0.0`.
-3. El flujo `release.yml` compila el APK, lo firma y crea un *release* en GitHub con el APK adjunto.
-
-Para que el flujo firme el APK, añade estos *secrets* en **Settings → Secrets and variables → Actions**:
-
-| Secret | Valor |
-|--------|-------|
-| `KEYSTORE_BASE64` | El `.jks` en Base64 (`base64 -i mis2fa-release.jks \| pbcopy`) |
-| `KEYSTORE_PASSWORD` | Contraseña del almacén |
-| `KEY_ALIAS` | Alias de la clave (p. ej. `mis2fa`) |
-| `KEY_PASSWORD` | Contraseña de la clave |
-
-Sin esos *secrets*, el flujo publica un APK **sin firmar**, que Android no deja instalar.
+3. Compila el APK firmado en local (`./gradlew assembleRelease`, ver «Firmar una versión release» en el [README](README.md)) y crea el *release* en GitHub adjuntándolo:
+   `gh release create v1.0.0 app/build/outputs/apk/release/*.apk --generate-notes`.
