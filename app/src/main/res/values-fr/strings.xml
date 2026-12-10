@@ -212,8 +212,6 @@
     <string name="import_encrypted_message">Saisissez le mot de passe choisi lors de l\'exportation de cette sauvegarde.</string>
     <string name="import_unknown_format">Ce fichier n\'est pas une sauvegarde compatible</string>
     <string name="import_newer_version">Cette sauvegarde a été créée avec une version plus récente de Mis 2FA. Mettez l\'application à jour pour l\'importer.</string>
-    <string name="import_aegis_encrypted">Cette sauvegarde Aegis est chiffrée. Dans Aegis, exportez-la à nouveau sans chiffrement et importez ce fichier.</string>
-    <string name="import_2fas_encrypted">Cette sauvegarde 2FAS est chiffrée. Dans 2FAS, exportez-la à nouveau sans mot de passe et importez ce fichier.</string>
     <string name="import_nothing">Aucun compte trouvé</string>
     <string name="import_summary">Importés : %1$d. Ignorés (doublons ou non valides) : %2$d</string>
     <plurals name="import_added">
@@ -349,4 +347,6 @@
         <item quantity="one">Importer %d</item>
         <item quantity="other">Importer %d</item>
     </plurals>
+    <string name="import_aegis_password">Cette sauvegarde Aegis est chiffrée. Saisissez le mot de passe de votre coffre Aegis.</string>
+    <string name="import_2fas_password">Cette sauvegarde 2FAS est protégée. Saisissez le mot de passe choisi lors de l’export depuis 2FAS.</string>
 </resources>

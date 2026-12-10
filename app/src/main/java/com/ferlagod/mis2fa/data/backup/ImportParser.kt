@@ -23,9 +23,14 @@ sealed interface ImportContent {
     /** Copia de Mis 2FA cifrada: hace falta su contraseña. */
     data class Encrypted(val envelope: VaultEnvelope) : ImportContent
 
-    /** Formato reconocido pero no soportado (p. ej. exportación cifrada de otra app). */
+    /** Copia cifrada de otra app (Aegis, 2FAS): hace falta su contraseña. */
+    data class ForeignEncrypted(val app: App, val json: JSONObject) : ImportContent {
+        enum class App { AEGIS, TWOFAS }
+    }
+
+    /** Formato no reconocido. */
     data class Unsupported(val reason: Reason) : ImportContent {
-        enum class Reason { AEGIS_ENCRYPTED, TWOFAS_ENCRYPTED, UNKNOWN }
+        enum class Reason { UNKNOWN }
     }
 }
 
@@ -34,8 +39,8 @@ sealed interface ImportContent {
  * - Copia de seguridad de Mis 2FA (cifrada).
  * - Texto con un enlace `otpauth://` o `otpauth-migration://` por línea
  *   (Ente Auth "texto sin cifrar", Bitwarden, Proton Pass, Google Authenticator…).
- * - Aegis (JSON sin cifrar).
- * - 2FAS (`.2fas` sin cifrar).
+ * - Aegis (JSON, cifrado o no).
+ * - 2FAS (`.2fas`, con o sin contraseña).
  */
 object ImportParser {
 
@@ -57,6 +62,10 @@ object ImportParser {
         }
         return parseUriList(trimmed)
     }
+
+    /** Copia de otra app ya descifrada con [ForeignBackups]. */
+    fun parseDecrypted(json: JSONObject): ImportContent.Tokens =
+        (parseAegis(json) ?: parseTwoFas(json)) as? ImportContent.Tokens ?: ImportContent.Tokens(emptyList(), 0)
 
     /** Un enlace por línea (las líneas vacías o que no son enlaces se ignoran). */
     fun parseUriList(text: String): ImportContent {
@@ -81,7 +90,7 @@ object ImportParser {
     private fun parseAegis(json: JSONObject): ImportContent? {
         if (!json.has("db") || !json.has("header")) return null
         val db = json.opt("db")
-        if (db is String) return ImportContent.Unsupported(ImportContent.Unsupported.Reason.AEGIS_ENCRYPTED)
+        if (db is String) return ImportContent.ForeignEncrypted(ImportContent.ForeignEncrypted.App.AEGIS, json)
         val entries = (db as? JSONObject)?.optJSONArray("entries") ?: return null
         return collect(entries) { entry ->
             val info = entry.getJSONObject("info")
@@ -108,7 +117,7 @@ object ImportParser {
         if (!json.has("services") && !json.has("servicesEncrypted")) return null
         val services = json.optJSONArray("services")
         if ((services == null || services.length() == 0) && json.optString("servicesEncrypted").isNotBlank()) {
-            return ImportContent.Unsupported(ImportContent.Unsupported.Reason.TWOFAS_ENCRYPTED)
+            return ImportContent.ForeignEncrypted(ImportContent.ForeignEncrypted.App.TWOFAS, json)
         }
         return collect(services ?: JSONArray()) { service ->
             val otp = service.optJSONObject("otp") ?: JSONObject()

@@ -222,8 +222,6 @@
     <string name="import_encrypted_message">Escribe la contraseña que elegiste al exportar esta copia.</string>
     <string name="import_unknown_format">Este fichero no es una copia de seguridad compatible</string>
     <string name="import_newer_version">Esta copia se hizo con una versión más nueva de Mis 2FA. Actualiza la app para importarla.</string>
-    <string name="import_aegis_encrypted">Esta copia de Aegis está cifrada. En Aegis, vuelve a exportarla sin cifrar e importa ese fichero.</string>
-    <string name="import_2fas_encrypted">Esta copia de 2FAS está cifrada. En 2FAS, vuelve a exportarla sin contraseña e importa ese fichero.</string>
     <string name="import_nothing">No se ha encontrado ninguna cuenta</string>
     <string name="import_summary">Importadas: %1$d. Omitidas (duplicadas o no válidas): %2$d</string>
     <plurals name="import_added">
@@ -361,4 +359,6 @@
         <item quantity="one">Importar %d</item>
         <item quantity="other">Importar %d</item>
     </plurals>
+    <string name="import_aegis_password">Esta copia de Aegis está cifrada. Escribe la contraseña de tu bóveda de Aegis.</string>
+    <string name="import_2fas_password">Esta copia de 2FAS está protegida. Escribe la contraseña que elegiste al exportarla desde 2FAS.</string>
 </resources>

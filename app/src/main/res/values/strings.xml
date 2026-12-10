@@ -221,8 +221,6 @@
     <string name="import_encrypted_message">Enter the password you chose when you exported this backup.</string>
     <string name="import_unknown_format">This file isn\'t a supported backup</string>
     <string name="import_newer_version">This backup was made with a newer version of Mis 2FA. Update the app to import it.</string>
-    <string name="import_aegis_encrypted">This Aegis backup is encrypted. In Aegis, export it again without encryption and import that file.</string>
-    <string name="import_2fas_encrypted">This 2FAS backup is encrypted. In 2FAS, export it again without a password and import that file.</string>
     <string name="import_nothing">No accounts found</string>
     <string name="import_summary">Imported: %1$d. Skipped (duplicates or invalid): %2$d</string>
     <plurals name="import_added">
@@ -357,4 +355,6 @@
         <item quantity="one">Import %d</item>
         <item quantity="other">Import %d</item>
     </plurals>
+    <string name="import_aegis_password">This Aegis backup is encrypted. Enter the password of your Aegis vault.</string>
+    <string name="import_2fas_password">This 2FAS backup is protected. Enter the password you chose when exporting it from 2FAS.</string>
 </resources>

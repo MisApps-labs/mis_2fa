@@ -207,8 +207,6 @@
     <string name="import_encrypted_message">Gib das Passwort ein, das du beim Export dieser Sicherung gewählt hast.</string>
     <string name="import_unknown_format">Diese Datei ist keine unterstützte Sicherung</string>
     <string name="import_newer_version">Diese Sicherung wurde mit einer neueren Version von Mis 2FA erstellt. Aktualisiere die App, um sie zu importieren.</string>
-    <string name="import_aegis_encrypted">Diese Aegis-Sicherung ist verschlüsselt. Exportiere sie in Aegis erneut ohne Verschlüsselung und importiere diese Datei.</string>
-    <string name="import_2fas_encrypted">Diese 2FAS-Sicherung ist verschlüsselt. Exportiere sie in 2FAS erneut ohne Passwort und importiere diese Datei.</string>
     <string name="import_nothing">Keine Konten gefunden</string>
     <string name="import_summary">Importiert: %1$d. Übersprungen (doppelt oder ungültig): %2$d</string>
     <plurals name="import_added">
@@ -341,4 +339,6 @@
         <item quantity="one">%d importieren</item>
         <item quantity="other">%d importieren</item>
     </plurals>
+    <string name="import_aegis_password">Diese Aegis-Sicherung ist verschlüsselt. Gib das Passwort deines Aegis-Tresors ein.</string>
+    <string name="import_2fas_password">Diese 2FAS-Sicherung ist geschützt. Gib das Passwort ein, das du beim Export aus 2FAS gewählt hast.</string>
 </resources>

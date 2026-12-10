@@ -155,7 +155,7 @@ class SyncAndBackupTest {
         assertEquals(OtpType.STEAM, aegis.tokens[1].type)
 
         val aegisEncrypted = ImportParser.parse("""{"version":1,"header":{"slots":[]},"db":"AAAA"}""")
-        assertTrue(aegisEncrypted is ImportContent.Unsupported)
+        assertTrue(aegisEncrypted is ImportContent.ForeignEncrypted)
 
         val twofas = ImportParser.parse(
             """{"schemaVersion":4,"services":[{"name":"GitHub","secret":"JBSWY3DPEHPK3PXP","otp":{"account":"octo","issuer":"GitHub","digits":6,"period":30,"algorithm":"SHA1","tokenType":"TOTP"}}]}"""

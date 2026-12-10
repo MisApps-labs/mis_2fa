@@ -56,6 +56,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.ferlagod.mis2fa.data.local.ThemeMode
+import com.ferlagod.mis2fa.data.backup.ImportContent
 import com.ferlagod.mis2fa.data.sync.SyncError
 import com.ferlagod.mis2fa.model.Token
 import com.ferlagod.mis2fa.otp.GoogleMigration
@@ -833,7 +834,13 @@ private fun AppNavigation(
         val wrongPassword = stringResource(R.string.error_wrong_password)
         PasswordDialog(
             title = stringResource(R.string.import_encrypted_title),
-            message = stringResource(R.string.import_encrypted_message),
+            message = stringResource(
+                when ((pendingImport as? ImportContent.ForeignEncrypted)?.app) {
+                    ImportContent.ForeignEncrypted.App.AEGIS -> R.string.import_aegis_password
+                    ImportContent.ForeignEncrypted.App.TWOFAS -> R.string.import_2fas_password
+                    null -> R.string.import_encrypted_message
+                }
+            ),
             confirmLabel = stringResource(R.string.import_action),
             busy = busy,
             error = passwordError,

@@ -18,6 +18,7 @@ import com.ferlagod.mis2fa.R
 import com.ferlagod.mis2fa.data.AddResult
 import com.ferlagod.mis2fa.data.TokenRepository
 import com.ferlagod.mis2fa.data.backup.ImportContent
+import com.ferlagod.mis2fa.data.backup.ForeignBackups
 import com.ferlagod.mis2fa.data.backup.ImportParser
 import com.ferlagod.mis2fa.data.backup.ImportPreview
 import com.ferlagod.mis2fa.data.local.AppSettings
@@ -34,7 +35,6 @@ import com.ferlagod.mis2fa.data.sync.SyncState
 import com.ferlagod.mis2fa.data.sync.SyncWorker
 import com.ferlagod.mis2fa.data.sync.VaultCodec
 import com.ferlagod.mis2fa.data.sync.NewerVaultVersionException
-import com.ferlagod.mis2fa.data.sync.VaultEnvelope
 import com.ferlagod.mis2fa.data.sync.WrongPasswordException
 import com.ferlagod.mis2fa.model.Token
 import com.ferlagod.mis2fa.otp.GoogleMigration
@@ -122,8 +122,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val importPreview: StateFlow<ImportPreview?> = _importPreview.asStateFlow()
 
     /** Copia cifrada pendiente de contraseña para importarla. */
-    private val _pendingEncryptedImport = MutableStateFlow<VaultEnvelope?>(null)
-    val pendingEncryptedImport: StateFlow<VaultEnvelope?> = _pendingEncryptedImport.asStateFlow()
+    private val _pendingEncryptedImport = MutableStateFlow<ImportContent?>(null)
+    /** [ImportContent.Encrypted] (Mis 2FA) o [ImportContent.ForeignEncrypted] (Aegis, 2FAS). */
+    val pendingEncryptedImport: StateFlow<ImportContent?> = _pendingEncryptedImport.asStateFlow()
 
     init {
         // Quien actualiza desde una versión sin tutorial ya tiene cuentas: no se le enseña.
@@ -334,16 +335,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             } ?: throw IllegalArgumentException("Sin contenido")
             when (val content = ImportParser.parse(text)) {
                 is ImportContent.Tokens -> showImportPreview(content.tokens, content.skipped)
-                is ImportContent.Encrypted -> _pendingEncryptedImport.value = content.envelope
-                is ImportContent.Unsupported -> emit(
-                    UiEvent.Text(
-                        when (content.reason) {
-                            ImportContent.Unsupported.Reason.AEGIS_ENCRYPTED -> R.string.import_aegis_encrypted
-                            ImportContent.Unsupported.Reason.TWOFAS_ENCRYPTED -> R.string.import_2fas_encrypted
-                            ImportContent.Unsupported.Reason.UNKNOWN -> R.string.import_unknown_format
-                        }
-                    )
-                )
+                is ImportContent.Encrypted, is ImportContent.ForeignEncrypted -> _pendingEncryptedImport.value = content
+                is ImportContent.Unsupported -> emit(UiEvent.Text(R.string.import_unknown_format))
             }
         } catch (_: NewerVaultVersionException) {
             emit(UiEvent.Text(R.string.import_newer_version))
@@ -382,13 +375,26 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Abre la copia cifrada pendiente. Llama a [onWrongPassword] si la contraseña no es correcta. */
     fun importEncrypted(password: String, onWrongPassword: () -> Unit) = viewModelScope.launch {
-        val envelope = _pendingEncryptedImport.value ?: return@launch
+        val pending = _pendingEncryptedImport.value ?: return@launch
         _busy.value = true
         try {
-            val key = VaultCodec.unlock(envelope, password)
-            val data = withContext(Dispatchers.Default) { envelope.decrypt(key) }
+            val content = withContext(Dispatchers.Default) {
+                when (pending) {
+                    is ImportContent.Encrypted -> {
+                        val key = VaultCodec.unlock(pending.envelope, password)
+                        ImportContent.Tokens(pending.envelope.decrypt(key).active, 0)
+                    }
+                    is ImportContent.ForeignEncrypted -> ImportParser.parseDecrypted(
+                        when (pending.app) {
+                            ImportContent.ForeignEncrypted.App.AEGIS -> ForeignBackups.decryptAegis(pending.json, password)
+                            ImportContent.ForeignEncrypted.App.TWOFAS -> ForeignBackups.decryptTwoFas(pending.json, password)
+                        }
+                    )
+                    else -> ImportContent.Tokens(emptyList(), 0)
+                }
+            }
             _pendingEncryptedImport.value = null
-            showImportPreview(data.active, 0)
+            showImportPreview(content.tokens, content.skipped)
         } catch (_: WrongPasswordException) {
             onWrongPassword()
         } catch (e: Exception) {
