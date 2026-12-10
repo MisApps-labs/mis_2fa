@@ -82,6 +82,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.text.KeyboardActions
@@ -209,6 +210,19 @@ fun HomeScreen(
         }
     }
 
+    // Confirmación en la propia tarjeta (y vibración corta) al copiar un código.
+    val haptics = LocalHapticFeedback.current
+    var copiedId by remember { mutableStateOf<String?>(null) }
+    fun copy(token: Token, code: String) {
+        actions.onCopy(token, code)
+        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+        copiedId = token.id
+        scope.launch {
+            delay(COPIED_FEEDBACK_MS)
+            if (copiedId == token.id) copiedId = null
+        }
+    }
+
     // HOTP: el código solo se muestra al generarlo (y durante un minuto), nunca uno ya gastado.
     // Solo en memoria: al cerrar la app o bloquearla desaparece.
     var hotpCodes by remember { mutableStateOf(emptyMap<String, String>()) }
@@ -218,7 +232,7 @@ fun HomeScreen(
         hotpCodes = hotpCodes + (token.id to code)
         // El contador guardado pasa a ser el del siguiente código sin usar.
         actions.onIncrementCounter(token.id)
-        actions.onCopy(token, code)
+        copy(token, code)
         scope.launch {
             delay(HOTP_VISIBLE_MS)
             if (hotpCodes[token.id] == code) hotpCodes = hotpCodes - token.id
@@ -247,7 +261,7 @@ fun HomeScreen(
         val token = tokens.singleOrNull() ?: return
         val key = Base32.decodeOrNull(token.secret)?.takeIf { it.isNotEmpty() } ?: return
         if (token.type == OtpType.HOTP) return
-        actions.onCopy(token, OtpGenerator.code(token, now.longValue, key))
+        copy(token, OtpGenerator.code(token, now.longValue, key))
     }
 
     Scaffold(
@@ -376,10 +390,11 @@ fun HomeScreen(
                         hidden = settings.hideCodes && token.id !in revealed,
                         onClick = { code ->
                             if (settings.hideCodes) reveal(token.id)
-                            actions.onCopy(token, code)
+                            copy(token, code)
                         },
                         onLongClick = { menuTokenId = token.id },
                         showRing = sharedPeriod == null,
+                        copied = copiedId == token.id,
                         hotpCode = hotpCodes[token.id],
                         onGenerateHotp = { generateHotp(token) },
                         modifier = Modifier
@@ -414,9 +429,9 @@ fun HomeScreen(
                 menuTokenId = null
                 // HOTP: se copia el código ya generado o se genera uno nuevo (avanzando el contador).
                 if (menuToken.type == OtpType.HOTP) {
-                    hotpCodes[menuToken.id]?.let { actions.onCopy(menuToken, it) } ?: generateHotp(menuToken)
+                    hotpCodes[menuToken.id]?.let { copy(menuToken, it) } ?: generateHotp(menuToken)
                 } else {
-                    actions.onCopy(menuToken, code)
+                    copy(menuToken, code)
                 }
             },
             onTogglePin = { menuTokenId = null; actions.onTogglePin(menuToken.id) },
@@ -432,6 +447,7 @@ fun HomeScreen(
 
 private val CompactCodeTextStyle = CodeTextStyle.copy(fontSize = 24.sp, lineHeight = 28.sp)
 private const val NEXT_CODE_WINDOW_MS = 10_000L
+private const val COPIED_FEEDBACK_MS = 1_500L
 private const val HOTP_VISIBLE_MS = 60_000L
 private const val REVEAL_MS = 15_000L
 
@@ -602,6 +618,7 @@ private fun TokenCard(
     onClick: (code: String) -> Unit,
     onLongClick: () -> Unit,
     showRing: Boolean,
+    copied: Boolean,
     hotpCode: String?,
     onGenerateHotp: () -> Unit,
     modifier: Modifier = Modifier
@@ -641,6 +658,12 @@ private fun TokenCard(
         derivedStateOf { isTimeBased && OtpGenerator.millisRemaining(now.value, token.period) <= NEXT_CODE_WINDOW_MS }
     }
     val compact = settings.compactMode
+    // Para TalkBack: segundos que le quedan al código (cambia una vez por segundo, no en cada fotograma).
+    val secondsLeft by remember(token.period, isTimeBased) {
+        derivedStateOf { if (isTimeBased) ((OtpGenerator.millisRemaining(now.value, token.period) + 999) / 1000).toInt() else 0 }
+    }
+    val secondsText = pluralStringResource(R.plurals.cd_seconds_left, secondsLeft, secondsLeft)
+    val copiedText = stringResource(R.string.code_copied)
     val copyLabel = stringResource(R.string.cd_copy_code)
     val moreLabel = stringResource(R.string.cd_more_options)
 
@@ -650,7 +673,12 @@ private fun TokenCard(
         modifier = modifier
             .fillMaxWidth()
             .semantics(mergeDescendants = true) {
-                contentDescription = "${token.displayName}, ${if (hidden || code == null) "" else code.toList().joinToString(" ")}"
+                contentDescription = buildString {
+                    append(token.displayName)
+                    if (!hidden && code != null) append(", ").append(code.toList().joinToString(" "))
+                    if (isTimeBased) append(", ").append(secondsText)
+                    if (copied) append(", ").append(copiedText)
+                }
                 onLongClick(label = moreLabel) { onLongClick(); true }
             }
     ) {
@@ -702,7 +730,14 @@ private fun TokenCard(
             }
             Spacer(modifier = Modifier.width(8.dp))
             Column(horizontalAlignment = Alignment.End) {
-                if (isTimeBased) {
+                if (copied) {
+                    Icon(
+                        Icons.Rounded.CheckCircle,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(30.dp)
+                    )
+                } else if (isTimeBased) {
                     if (showRing) CountdownRing(period = token.period, now = now)
                     if (settings.showNextCode && nextCode != null && nextSoon) {
                         if (showRing) Spacer(modifier = Modifier.height(if (compact) 4.dp else 8.dp))

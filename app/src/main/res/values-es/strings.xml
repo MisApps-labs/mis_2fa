@@ -380,4 +380,9 @@
     <string name="compact_mode_desc">Tarjetas más bajas para ver más cuentas a la vez</string>
     <string name="dynamic_color">Colores del fondo de pantalla</string>
     <string name="dynamic_color_desc">Usa los colores de Material You en vez de los de la app</string>
+    <plurals name="cd_seconds_left">
+        <item quantity="one">queda %d segundo</item>
+        <item quantity="many">quedan %d segundos</item>
+        <item quantity="other">quedan %d segundos</item>
+    </plurals>
 </resources>

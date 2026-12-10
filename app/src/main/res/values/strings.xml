@@ -376,4 +376,8 @@
     <string name="compact_mode_desc">Smaller cards to see more accounts at once</string>
     <string name="dynamic_color">Wallpaper colours</string>
     <string name="dynamic_color_desc">Use Material You colours instead of the app’s own</string>
+    <plurals name="cd_seconds_left">
+        <item quantity="one">%d second left</item>
+        <item quantity="other">%d seconds left</item>
+    </plurals>
 </resources>

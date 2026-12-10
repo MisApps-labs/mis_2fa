@@ -368,4 +368,9 @@
     <string name="compact_mode_desc">Cartes plus petites pour voir plus de comptes à la fois</string>
     <string name="dynamic_color">Couleurs du fond d’écran</string>
     <string name="dynamic_color_desc">Utilise les couleurs Material You au lieu de celles de l’app</string>
+    <plurals name="cd_seconds_left">
+        <item quantity="one">%d seconde restante</item>
+        <item quantity="many">%d secondes restantes</item>
+        <item quantity="other">%d secondes restantes</item>
+    </plurals>
 </resources>

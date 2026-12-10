@@ -368,4 +368,9 @@
     <string name="compact_mode_desc">Schede più piccole per vedere più account insieme</string>
     <string name="dynamic_color">Colori dello sfondo</string>
     <string name="dynamic_color_desc">Usa i colori di Material You invece di quelli dell’app</string>
+    <plurals name="cd_seconds_left">
+        <item quantity="one">%d secondo rimanente</item>
+        <item quantity="many">%d secondi rimanenti</item>
+        <item quantity="other">%d secondi rimanenti</item>
+    </plurals>
 </resources>
