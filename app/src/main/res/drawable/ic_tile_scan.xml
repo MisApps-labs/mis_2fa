@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  SPDX-License-Identifier: GPL-3.0-or-later
+  Copyright (C) 2026 ferlagod
+  Mis 2FA — https://github.com/MisApps-labs/mis_2fa
+-->
+<!-- Icono del mosaico de Ajustes rápidos: el sistema lo tiñe, así que solo importa la forma. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M6,6h12v4h-8v8H6zM30,6h12v12h-4v-8h-8zM6,30h4v8h8v4H6zM38,30h4v12H30v-4h8zM16,16h7v7h-7zM25,16h7v7h-7zM16,25h7v7h-7zM25,25h7v7h-7z" />
+</vector>
