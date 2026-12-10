@@ -410,7 +410,15 @@ fun HomeScreen(
             token = menuToken,
             now = now,
             onDismiss = { menuTokenId = null },
-            onCopy = { code -> menuTokenId = null; actions.onCopy(menuToken, code) },
+            onCopy = { code ->
+                menuTokenId = null
+                // HOTP: se copia el código ya generado o se genera uno nuevo (avanzando el contador).
+                if (menuToken.type == OtpType.HOTP) {
+                    hotpCodes[menuToken.id]?.let { actions.onCopy(menuToken, it) } ?: generateHotp(menuToken)
+                } else {
+                    actions.onCopy(menuToken, code)
+                }
+            },
             onTogglePin = { menuTokenId = null; actions.onTogglePin(menuToken.id) },
             onEdit = { menuTokenId = null; actions.onEdit(menuToken.id) },
             onShowQr = { menuTokenId = null; actions.onShowQr(menuToken) },
