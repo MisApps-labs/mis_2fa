@@ -374,4 +374,6 @@
     <string name="action_move_up">Subir</string>
     <string name="action_move_down">Bajar</string>
     <string name="sort_custom">Manual</string>
+    <string name="torch_on">Encender la linterna</string>
+    <string name="torch_off">Apagar la linterna</string>
 </resources>

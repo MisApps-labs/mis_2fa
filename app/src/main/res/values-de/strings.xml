@@ -354,4 +354,6 @@
     <string name="action_move_up">Nach oben</string>
     <string name="action_move_down">Nach unten</string>
     <string name="sort_custom">Manuell</string>
+    <string name="torch_on">Taschenlampe einschalten</string>
+    <string name="torch_off">Taschenlampe ausschalten</string>
 </resources>

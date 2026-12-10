@@ -362,4 +362,6 @@
     <string name="action_move_up">Sposta su</string>
     <string name="action_move_down">Sposta giù</string>
     <string name="sort_custom">Manuale</string>
+    <string name="torch_on">Accendi la torcia</string>
+    <string name="torch_off">Spegni la torcia</string>
 </resources>

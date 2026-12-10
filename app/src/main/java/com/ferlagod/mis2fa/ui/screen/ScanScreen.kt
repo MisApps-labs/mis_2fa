@@ -14,6 +14,13 @@ import android.view.ViewGroup
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.CameraSelector
+import androidx.compose.material.icons.rounded.FlashlightOn
+import androidx.compose.material.icons.rounded.FlashlightOff
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.camera.core.resolutionselector.ResolutionStrategy
+import androidx.camera.core.resolutionselector.ResolutionSelector
+import androidx.camera.core.Camera
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
@@ -121,6 +128,8 @@ fun ScanScreen(
     var batchesDone by remember { mutableStateOf(emptySet<Int>()) }
     var batchId by remember { mutableStateOf<Long?>(null) }
     var lastText by remember { mutableStateOf<String?>(null) }
+    var camera by remember { mutableStateOf<Camera?>(null) }
+    var torchOn by remember { mutableStateOf(false) }
     val notOtpText = stringResource(R.string.scan_not_otp)
     val batchTemplate = stringResource(R.string.scan_batch_progress)
 
@@ -159,8 +168,22 @@ fun ScanScreen(
 
     Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
         if (hasPermission) {
-            CameraPreview(onDetected = onDetected)
-            ViewfinderOverlay()
+            // Pellizcar para acercar: útil con QR pequeños o lejanos (p. ej. en otra pantalla).
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .pointerInput(camera) {
+                        detectTransformGestures { _, _, zoom, _ ->
+                            val cam = camera ?: return@detectTransformGestures
+                            val state = cam.cameraInfo.zoomState.value ?: return@detectTransformGestures
+                            val ratio = (state.zoomRatio * zoom).coerceIn(state.minZoomRatio, state.maxZoomRatio)
+                            cam.cameraControl.setZoomRatio(ratio)
+                        }
+                    }
+            ) {
+                CameraPreview(onDetected = onDetected, onCamera = { camera = it; torchOn = false })
+                ViewfinderOverlay()
+            }
         } else if (permissionAsked) {
             Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
                 Column(
@@ -204,8 +227,22 @@ fun ScanScreen(
             Text(
                 stringResource(R.string.scan_title),
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = if (hasPermission) Color.White else MaterialTheme.colorScheme.onBackground
+                color = if (hasPermission) Color.White else MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.weight(1f)
             )
+            val cam = camera
+            if (hasPermission && cam != null && cam.cameraInfo.hasFlashUnit()) {
+                IconButton(onClick = {
+                    torchOn = !torchOn
+                    cam.cameraControl.enableTorch(torchOn)
+                }) {
+                    Icon(
+                        if (torchOn) Icons.Rounded.FlashlightOff else Icons.Rounded.FlashlightOn,
+                        contentDescription = stringResource(if (torchOn) R.string.torch_off else R.string.torch_on),
+                        tint = Color.White
+                    )
+                }
+            }
         }
 
         // Ayuda y alternativas
@@ -246,10 +283,11 @@ fun ScanScreen(
 }
 
 @Composable
-private fun CameraPreview(onDetected: (String) -> Unit) {
+private fun CameraPreview(onDetected: (String) -> Unit, onCamera: (Camera?) -> Unit) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val currentOnDetected by rememberUpdatedState(onDetected)
+    val currentOnCamera by rememberUpdatedState(onCamera)
     val executor = remember { Executors.newSingleThreadExecutor() }
     val previewView = remember {
         PreviewView(context).apply {
@@ -268,6 +306,17 @@ private fun CameraPreview(onDetected: (String) -> Unit) {
                 val preview = Preview.Builder().build().also { it.setSurfaceProvider(previewView.surfaceProvider) }
                 val analysis = ImageAnalysis.Builder()
                     .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                    // 720p basta para leer un QR y es mucho más rápido de analizar que la resolución por defecto.
+                    .setResolutionSelector(
+                        ResolutionSelector.Builder()
+                            .setResolutionStrategy(
+                                ResolutionStrategy(
+                                    android.util.Size(1280, 720),
+                                    ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER
+                                )
+                            )
+                            .build()
+                    )
                     .build()
                 val reader = QrCodes.newReader()
                 analysis.setAnalyzer(executor) { image ->
@@ -275,12 +324,14 @@ private fun CameraPreview(onDetected: (String) -> Unit) {
                     if (text != null) mainExecutor.execute { currentOnDetected(text) }
                 }
                 provider.unbindAll()
-                provider.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis)
+                val bound = provider.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis)
+                currentOnCamera(bound)
             } catch (e: Exception) {
                 Log.e("ScanScreen", "No se pudo abrir la cámara", e)
             }
         }, mainExecutor)
         onDispose {
+            currentOnCamera(null)
             runCatching { providerFuture.get().unbindAll() }
             executor.shutdown()
         }
