@@ -702,7 +702,7 @@ private fun AppNavigation(
                     requireAuth = requireAuth,
                     onImport = ::launchImport,
                     onOpenTrash = { navController.navigate(Routes.TRASH) },
-                    countAccountsWithoutIcon = { viewModel.accountsWithoutIcon().size },
+                    domainsForMissingIcons = viewModel::domainsForMissingIcons,
                     onFetchMissingIcons = viewModel::fetchMissingIcons,
                     onOpenTutorial = { navController.navigate(Routes.TUTORIAL) },
                     onLanguageSelected = onLanguageSelected

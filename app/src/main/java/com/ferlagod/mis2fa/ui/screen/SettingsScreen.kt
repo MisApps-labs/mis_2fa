@@ -160,8 +160,8 @@ class SettingsActions(
     val requireAuth: (onGranted: () -> Unit) -> Unit,
     val onImport: () -> Unit,
     val onOpenTrash: () -> Unit,
-    /** Cuántas cuentas no tienen icono (y tienen emisor). */
-    val countAccountsWithoutIcon: () -> Int,
+    /** Dominios a los que se pedirán los iconos que faltan. */
+    val domainsForMissingIcons: () -> List<String>,
     val onFetchMissingIcons: () -> Unit,
     val onOpenTutorial: () -> Unit,
     val onLanguageSelected: (AppLanguage) -> Unit
@@ -186,7 +186,7 @@ fun SettingsScreen(
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
     var showPlainWarning by rememberSaveable { mutableStateOf(false) }
-    var iconsToFetch by rememberSaveable { mutableStateOf<Int?>(null) }
+    var iconsToFetch by remember { mutableStateOf<List<String>?>(null) }
 
     val exportEncryptedLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) actions.onExportEncrypted(uri)
@@ -413,7 +413,7 @@ fun SettingsScreen(
                     title = stringResource(R.string.icons_fetch_all),
                     subtitle = stringResource(R.string.icons_fetch_all_desc),
                     enabled = !busy && accountCount > 0,
-                    onClick = { iconsToFetch = actions.countAccountsWithoutIcon() }
+                    onClick = { iconsToFetch = actions.domainsForMissingIcons() }
                 )
             }
 
@@ -487,7 +487,8 @@ fun SettingsScreen(
         }
     }
 
-    iconsToFetch?.let { count ->
+    iconsToFetch?.let { domains ->
+        val count = domains.size
         if (count == 0) {
             AlertDialog(
                 onDismissRequest = { iconsToFetch = null },
@@ -498,7 +499,9 @@ fun SettingsScreen(
         } else {
             ConfirmDialog(
                 title = stringResource(R.string.icons_fetch_all),
-                message = pluralStringResource(R.plurals.icons_fetch_confirm, count, count),
+                // Se enseñan los dominios: los adivinados a partir del nombre ("emisor.com")
+                // podrían no ser del servicio, y cada uno sabrá que se pidió su icono.
+                message = pluralStringResource(R.plurals.icons_fetch_domains, count, count) + "\n\n" + domains.joinToString(", "),
                 confirmLabel = stringResource(R.string.icon_download),
                 onDismiss = { iconsToFetch = null },
                 onConfirm = {

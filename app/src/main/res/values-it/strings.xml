@@ -292,11 +292,6 @@
     <string name="icons_fetch_all_desc">Cerca sul sito di ogni servizio l’icona degli account che non ce l’hanno</string>
     <string name="icons_none_missing">Tutti gli account con un nome di servizio hanno già un’icona. Per cambiarne una, modifica l’account.</string>
     <string name="icons_fetched">Icone trovate: %1$d su %2$d</string>
-    <plurals name="icons_fetch_confirm">
-        <item quantity="one">L’icona di %d account sarà cercata sul sito del suo servizio (dedotto dal nome del servizio). Ogni sito vedrà il tuo indirizzo IP; nulla dei tuoi account viene inviato.</item>
-        <item quantity="many">Le icone di %d account saranno cercate sul sito di ciascun servizio (dedotto dal nome del servizio). Ogni sito vedrà il tuo indirizzo IP; nulla dei tuoi account viene inviato.</item>
-        <item quantity="other">Le icone di %d account saranno cercate sul sito di ciascun servizio (dedotto dal nome del servizio). Ogni sito vedrà il tuo indirizzo IP; nulla dei tuoi account viene inviato.</item>
-    </plurals>
     <string name="password_current">Password attuale</string>
     <string name="password_new">Nuova password</string>
     <string name="clock_fix_action">Usa l’ora del server</string>
@@ -331,4 +326,8 @@
     <string name="biometric_unlock_desc">Oltre alla password. Si disattiva da sola se viene registrata una nuova impronta.</string>
     <string name="sync_rollback_warning">Il tuo server Nextcloud ha restituito una copia della cassaforte più vecchia dell’ultima vista da questo dispositivo (backup ripristinato o manomissione). Non si è perso nulla: è stata riparata con gli account di questo dispositivo.</string>
     <string name="warning_secret_short">Questa chiave è molto corta (meno di 80 bit). Controlla di averla copiata per intero.</string>
+    <plurals name="icons_fetch_domains">
+        <item quantity="one">L’icona verrà richiesta a questo sito (dedotto dal nome del servizio). Vedrà il tuo indirizzo IP; nulla dei tuoi account viene inviato. Controlla che appartenga al servizio:</item>
+        <item quantity="other">Le icone verranno richieste a questi %d siti (dedotti dal nome dei servizi). Ognuno vedrà il tuo indirizzo IP; nulla dei tuoi account viene inviato. Controlla che appartengano ai tuoi servizi:</item>
+    </plurals>
 </resources>

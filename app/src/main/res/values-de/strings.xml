@@ -284,10 +284,6 @@
     <string name="icons_fetch_all_desc">Sucht für jedes Konto ohne Symbol auf der Website des Dienstes danach</string>
     <string name="icons_none_missing">Alle Konten mit Dienstnamen haben bereits ein Symbol. Um eines zu ändern, bearbeite das Konto.</string>
     <string name="icons_fetched">Gefundene Symbole: %1$d von %2$d</string>
-    <plurals name="icons_fetch_confirm">
-        <item quantity="one">Das Symbol von %d Konto wird auf der Website seines Dienstes gesucht (aus dem Dienstnamen abgeleitet). Jede Website sieht deine IP-Adresse; von deinen Konten wird nichts gesendet.</item>
-        <item quantity="other">Die Symbole von %d Konten werden auf der Website des jeweiligen Dienstes gesucht (aus dem Dienstnamen abgeleitet). Jede Website sieht deine IP-Adresse; von deinen Konten wird nichts gesendet.</item>
-    </plurals>
     <string name="password_current">Aktuelles Passwort</string>
     <string name="password_new">Neues Passwort</string>
     <string name="clock_fix_action">Serverzeit verwenden</string>
@@ -322,4 +318,8 @@
     <string name="biometric_unlock_desc">Zusätzlich zum Passwort. Wird automatisch deaktiviert, wenn ein neuer Fingerabdruck hinzugefügt wird.</string>
     <string name="sync_rollback_warning">Dein Nextcloud-Server hat eine ältere Kopie des Tresors geliefert als die zuletzt von diesem Gerät gesehene (wiederhergestellte Sicherung oder Manipulation). Nichts ging verloren: Sie wurde mit den Konten dieses Geräts repariert.</string>
     <string name="warning_secret_short">Dieser Schlüssel ist sehr kurz (weniger als 80 Bit). Prüfe, ob du ihn vollständig kopiert hast.</string>
+    <plurals name="icons_fetch_domains">
+        <item quantity="one">Das Symbol wird von dieser Website angefordert (aus dem Dienstnamen erraten). Sie sieht deine IP-Adresse; nichts über deine Konten wird gesendet. Prüfe, ob sie zum Dienst gehört:</item>
+        <item quantity="other">Die Symbole werden von diesen %d Websites angefordert (aus den Dienstnamen erraten). Jede sieht deine IP-Adresse; nichts über deine Konten wird gesendet. Prüfe, ob sie zu deinen Diensten gehören:</item>
+    </plurals>
 </resources>

@@ -55,4 +55,14 @@ class ServiceIconsTest {
         assertTrue(urls.none { it.endsWith(".svg") || "mask" in it || it.startsWith("http:") || it.endsWith(".css") })
         assertEquals("https://www.example.com/favicon-16.png", urls.last())
     }
+
+    @Test
+    fun onlyPublicAddressesAreAllowed() {
+        fun ip(text: String) = java.net.InetAddress.getByName(text)
+        org.junit.Assert.assertTrue(ServiceIcons.isPublic(ip("140.82.112.3")))
+        org.junit.Assert.assertTrue(ServiceIcons.isPublic(ip("2606:4700::1111")))
+        for (private in listOf("127.0.0.1", "10.0.0.1", "192.168.1.1", "172.16.0.1", "169.254.1.1", "100.64.0.1", "0.0.0.0", "::1", "fd00::1", "fe80::1")) {
+            org.junit.Assert.assertFalse(private, ServiceIcons.isPublic(ip(private)))
+        }
+    }
 }

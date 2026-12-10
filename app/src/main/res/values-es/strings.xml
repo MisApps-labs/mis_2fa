@@ -304,11 +304,6 @@
     <string name="icons_fetch_all_desc">Busca en la web de cada servicio el icono de las cuentas que no lo tienen</string>
     <string name="icons_none_missing">Todas las cuentas con nombre de servicio ya tienen icono. Para cambiar uno, edita la cuenta.</string>
     <string name="icons_fetched">Iconos encontrados: %1$d de %2$d</string>
-    <plurals name="icons_fetch_confirm">
-        <item quantity="one">Se buscará el icono de %d cuenta en la web de su servicio (deducida del nombre del servicio). Cada web verá tu dirección IP; no se envía nada de tus cuentas.</item>
-        <item quantity="many">Se buscarán los iconos de %d cuentas en la web de cada servicio (deducida del nombre del servicio). Cada web verá tu dirección IP; no se envía nada de tus cuentas.</item>
-        <item quantity="other">Se buscarán los iconos de %d cuentas en la web de cada servicio (deducida del nombre del servicio). Cada web verá tu dirección IP; no se envía nada de tus cuentas.</item>
-    </plurals>
     <string name="password_current">Contraseña actual</string>
     <string name="password_new">Contraseña nueva</string>
     <string name="clock_fix_action">Usar la hora del servidor</string>
@@ -343,4 +338,8 @@
     <string name="biometric_unlock_desc">Además de con la contraseña. Se desactiva sola si se registra una huella nueva.</string>
     <string name="sync_rollback_warning">Tu servidor Nextcloud ha devuelto una copia de la bóveda más antigua que la última que vio este dispositivo (una copia restaurada o una manipulación). No se ha perdido nada: se ha reparado con las cuentas de este dispositivo.</string>
     <string name="warning_secret_short">Esta clave es muy corta (menos de 80 bits). Comprueba que la has copiado entera.</string>
+    <plurals name="icons_fetch_domains">
+        <item quantity="one">Se pedirá el icono a esta web (adivinada a partir del nombre del servicio). Verá tu dirección IP; no se envía nada de tus cuentas. Comprueba que es la del servicio:</item>
+        <item quantity="other">Se pedirán los iconos a estas %d webs (adivinadas a partir del nombre de cada servicio). Cada una verá tu dirección IP; no se envía nada de tus cuentas. Comprueba que son las de tus servicios:</item>
+    </plurals>
 </resources>

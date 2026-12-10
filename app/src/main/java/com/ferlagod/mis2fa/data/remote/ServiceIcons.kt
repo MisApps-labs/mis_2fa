@@ -14,11 +14,16 @@ import androidx.core.graphics.createBitmap
 import com.ferlagod.mis2fa.util.TextSearch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.Dns
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.ByteArrayOutputStream
+import java.net.Inet4Address
+import java.net.Inet6Address
+import java.net.InetAddress
+import java.net.UnknownHostException
 import java.util.Base64
 import java.util.concurrent.TimeUnit
 
@@ -46,15 +51,43 @@ object ServiceIcons {
     private const val MAX_IMAGE_SIDE = 4096
     private const val MIN_IMAGE_SIDE = 16
 
-    /** Sin cookies ni caché; con redirecciones (muchas webs mandan a `www.`). Solo HTTPS por la configuración de red. */
+    /**
+     * Sin cookies ni caché; con redirecciones (muchas webs mandan a `www.`), pero nunca de HTTPS a
+     * HTTP, y solo hacia direcciones públicas: una web (o un emisor manipulado en una
+     * importación) no puede usar la app para sondear la red local o el propio dispositivo.
+     */
     private val http: OkHttpClient by lazy {
         OkHttpClient.Builder()
             .connectTimeout(10, TimeUnit.SECONDS)
             .readTimeout(15, TimeUnit.SECONDS)
             .callTimeout(30, TimeUnit.SECONDS)
             .followRedirects(true)
-            .followSslRedirects(true)
+            .followSslRedirects(false)
+            .dns(PublicOnlyDns)
             .build()
+    }
+
+    /** Resuelve solo a direcciones públicas de Internet. */
+    internal object PublicOnlyDns : Dns {
+        override fun lookup(hostname: String): List<InetAddress> {
+            val addresses = Dns.SYSTEM.lookup(hostname).filter(::isPublic)
+            if (addresses.isEmpty()) throw UnknownHostException("$hostname no es una dirección pública")
+            return addresses
+        }
+    }
+
+    internal fun isPublic(address: InetAddress): Boolean {
+        if (address.isLoopbackAddress || address.isSiteLocalAddress || address.isLinkLocalAddress ||
+            address.isAnyLocalAddress || address.isMulticastAddress
+        ) return false
+        val b = address.address
+        return when (address) {
+            // 100.64.0.0/10 (CGNAT) y 0.0.0.0/8
+            is Inet4Address -> !((b[0].toInt() and 0xFF) == 100 && (b[1].toInt() and 0xC0) == 64) && b[0].toInt() != 0
+            // fc00::/7 (direcciones locales únicas)
+            is Inet6Address -> (b[0].toInt() and 0xFE) != 0xFC
+            else -> false
+        }
     }
 
     /** Agente genérico: algunas webs rechazan clientes desconocidos. No identifica al usuario. */

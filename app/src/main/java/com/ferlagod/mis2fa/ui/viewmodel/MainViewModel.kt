@@ -209,6 +209,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         null
     }
 
+    /** Dominios que se consultarán al buscar los iconos que faltan (se enseñan antes de confirmar). */
+    fun domainsForMissingIcons(): List<String> =
+        accountsWithoutIcon().mapNotNull { ServiceIcons.guessDomain(it.issuer) }.distinct().sorted()
+
     /** Cuentas activas sin icono y con un emisor del que se puede adivinar el dominio. */
     fun accountsWithoutIcon(): List<Token> =
         repository.snapshot().active.filter { it.icon == null && ServiceIcons.guessDomain(it.issuer) != null }

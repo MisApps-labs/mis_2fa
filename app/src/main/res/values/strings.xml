@@ -300,10 +300,6 @@
     <string name="icons_fetch_all_desc">Looks up the icon of each account that has none on the service’s own website</string>
     <string name="icons_none_missing">Every account with a service name already has an icon. To change one, edit the account.</string>
     <string name="icons_fetched">Icons found: %1$d of %2$d</string>
-    <plurals name="icons_fetch_confirm">
-        <item quantity="one">The icon of %d account will be looked up on its service’s website (guessed from the service name). Each website will see your IP address; nothing about your accounts is sent.</item>
-        <item quantity="other">The icons of %d accounts will be looked up on each service’s website (guessed from the service name). Each website will see your IP address; nothing about your accounts is sent.</item>
-    </plurals>
     <string name="password_current">Current password</string>
     <string name="password_new">New password</string>
     <string name="clock_fix_action">Use server time</string>
@@ -338,4 +334,8 @@
     <string name="biometric_unlock_desc">As well as with the password. It turns itself off if a new fingerprint is added.</string>
     <string name="sync_rollback_warning">Your Nextcloud server returned an older copy of the vault than the last one this device saw (a restored backup or tampering). Nothing has been lost: it has been repaired with this device’s accounts.</string>
     <string name="warning_secret_short">This key is very short (less than 80 bits). Check that you copied it completely.</string>
+    <plurals name="icons_fetch_domains">
+        <item quantity="one">The icon will be requested from this website (guessed from the service name). It will see your IP address; nothing about your accounts is sent. Check that it belongs to the service:</item>
+        <item quantity="other">The icons will be requested from these %d websites (guessed from the service names). Each will see your IP address; nothing about your accounts is sent. Check that they belong to your services:</item>
+    </plurals>
 </resources>
