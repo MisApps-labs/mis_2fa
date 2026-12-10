@@ -290,4 +290,15 @@
     </plurals>
     <string name="password_current">Aktuelles Passwort</string>
     <string name="password_new">Neues Passwort</string>
+    <string name="clock_fix_action">Serverzeit verwenden</string>
+    <string name="clock_correction">Uhrzeit mit Nextcloud korrigieren</string>
+    <string name="clock_correction_desc">Die Codes werden mit der Uhr deines Servers berechnet. Nützlich, wenn die Uhrzeit des Geräts falsch ist und du sie nicht ändern kannst.</string>
+    <plurals name="clock_ahead">
+        <item quantity="one">Die Uhr des Geräts geht %d Sekunde vor gegenüber deinem Server. Codes können abgelehnt werden: Stelle die automatische Uhrzeit in den Systemeinstellungen ein oder verwende die Serverzeit.</item>
+        <item quantity="other">Die Uhr des Geräts geht %d Sekunden vor gegenüber deinem Server. Codes können abgelehnt werden: Stelle die automatische Uhrzeit in den Systemeinstellungen ein oder verwende die Serverzeit.</item>
+    </plurals>
+    <plurals name="clock_behind">
+        <item quantity="one">Die Uhr des Geräts geht %d Sekunde nach gegenüber deinem Server. Codes können abgelehnt werden: Stelle die automatische Uhrzeit in den Systemeinstellungen ein oder verwende die Serverzeit.</item>
+        <item quantity="other">Die Uhr des Geräts geht %d Sekunden nach gegenüber deinem Server. Codes können abgelehnt werden: Stelle die automatische Uhrzeit in den Systemeinstellungen ein oder verwende die Serverzeit.</item>
+    </plurals>
 </resources>

@@ -299,4 +299,15 @@
     </plurals>
     <string name="password_current">Mot de passe actuel</string>
     <string name="password_new">Nouveau mot de passe</string>
+    <string name="clock_fix_action">Utiliser l’heure du serveur</string>
+    <string name="clock_correction">Corriger l’heure avec Nextcloud</string>
+    <string name="clock_correction_desc">Les codes sont calculés avec l’horloge de votre serveur. Utile si l’heure de l’appareil est fausse et que vous ne pouvez pas la changer.</string>
+    <plurals name="clock_ahead">
+        <item quantity="one">L’horloge de l’appareil avance de %d seconde par rapport à votre serveur. Les codes peuvent être refusés : activez l’heure automatique dans les paramètres système ou utilisez l’heure du serveur.</item>
+        <item quantity="other">L’horloge de l’appareil avance de %d secondes par rapport à votre serveur. Les codes peuvent être refusés : activez l’heure automatique dans les paramètres système ou utilisez l’heure du serveur.</item>
+    </plurals>
+    <plurals name="clock_behind">
+        <item quantity="one">L’horloge de l’appareil retarde de %d seconde par rapport à votre serveur. Les codes peuvent être refusés : activez l’heure automatique dans les paramètres système ou utilisez l’heure du serveur.</item>
+        <item quantity="other">L’horloge de l’appareil retarde de %d secondes par rapport à votre serveur. Les codes peuvent être refusés : activez l’heure automatique dans les paramètres système ou utilisez l’heure du serveur.</item>
+    </plurals>
 </resources>

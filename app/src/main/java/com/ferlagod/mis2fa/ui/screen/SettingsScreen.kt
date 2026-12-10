@@ -126,6 +126,7 @@ import com.ferlagod.mis2fa.ui.theme.AccentOrange
 import com.ferlagod.mis2fa.ui.theme.AccentRed
 import com.ferlagod.mis2fa.ui.theme.warningTextColor
 import com.ferlagod.mis2fa.util.AppLanguage
+import com.ferlagod.mis2fa.util.TrustedClock
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -143,6 +144,7 @@ class SettingsActions(
     val onBlockScreenshotsChange: (Boolean) -> Unit,
     val onHideCodesChange: (Boolean) -> Unit,
     val onClipboardClearChange: (Int) -> Unit,
+    val onTimeCorrectionChange: (Boolean) -> Unit,
     val onConnect: (server: String, user: String, appPassword: String, masterPassword: String, onResult: (SyncError?) -> Unit) -> Unit,
     val onReenterPassword: () -> Unit,
     val onChangePassword: () -> Unit,
@@ -226,6 +228,18 @@ fun SettingsScreen(
             SettingsCard {
                 Column(modifier = Modifier.padding(16.dp)) {
                     NextcloudSection(syncState, syncConfig, busy, actions)
+                }
+                // La hora del servidor solo se conoce tras sincronizar con Nextcloud.
+                if (syncConfig != null && (settings.clockMeasuredAt > 0 || settings.timeCorrection)) {
+                    SettingsDivider()
+                    SwitchRow(
+                        icon = Icons.Rounded.Schedule,
+                        title = stringResource(R.string.clock_correction),
+                        subtitle = if (settings.clockMeasuredAt > 0 && TrustedClock.isSignificant(settings.clockOffsetMs)) clockSkewText(settings.clockOffsetMs)
+                        else stringResource(R.string.clock_correction_desc),
+                        checked = settings.timeCorrection,
+                        onCheckedChange = actions.onTimeCorrectionChange
+                    )
                 }
             }
 

@@ -311,4 +311,15 @@
     </plurals>
     <string name="password_current">Contraseña actual</string>
     <string name="password_new">Contraseña nueva</string>
+    <string name="clock_fix_action">Usar la hora del servidor</string>
+    <string name="clock_correction">Corregir la hora con Nextcloud</string>
+    <string name="clock_correction_desc">Los códigos se calculan con el reloj de tu servidor. Útil si la hora del dispositivo está mal y no puedes cambiarla.</string>
+    <plurals name="clock_ahead">
+        <item quantity="one">El reloj del dispositivo va %d segundo adelantado respecto a tu servidor. Los códigos pueden ser rechazados: pon la hora automática en los ajustes del sistema o usa la hora del servidor.</item>
+        <item quantity="other">El reloj del dispositivo va %d segundos adelantado respecto a tu servidor. Los códigos pueden ser rechazados: pon la hora automática en los ajustes del sistema o usa la hora del servidor.</item>
+    </plurals>
+    <plurals name="clock_behind">
+        <item quantity="one">El reloj del dispositivo va %d segundo atrasado respecto a tu servidor. Los códigos pueden ser rechazados: pon la hora automática en los ajustes del sistema o usa la hora del servidor.</item>
+        <item quantity="other">El reloj del dispositivo va %d segundos atrasado respecto a tu servidor. Los códigos pueden ser rechazados: pon la hora automática en los ajustes del sistema o usa la hora del servidor.</item>
+    </plurals>
 </resources>

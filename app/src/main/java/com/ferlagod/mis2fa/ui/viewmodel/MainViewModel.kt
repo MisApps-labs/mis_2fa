@@ -469,6 +469,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun setShowAccountName(enabled: Boolean) = appSettings.setShowAccountName(enabled)
     fun setClipboardClearSeconds(seconds: Int) = appSettings.setClipboardClearSeconds(seconds)
     fun dismissHint(key: String) = appSettings.dismissHint(key)
+    fun setTimeCorrection(enabled: Boolean) = appSettings.setTimeCorrection(enabled)
     fun finishOnboarding() = appSettings.setOnboardingDone()
 
     companion object {

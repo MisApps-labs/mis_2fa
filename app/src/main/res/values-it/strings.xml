@@ -299,4 +299,15 @@
     </plurals>
     <string name="password_current">Password attuale</string>
     <string name="password_new">Nuova password</string>
+    <string name="clock_fix_action">Usa l’ora del server</string>
+    <string name="clock_correction">Correggi l’ora con Nextcloud</string>
+    <string name="clock_correction_desc">I codici vengono calcolati con l’orologio del tuo server. Utile se l’ora del dispositivo è sbagliata e non puoi cambiarla.</string>
+    <plurals name="clock_ahead">
+        <item quantity="one">L’orologio del dispositivo è avanti di %d secondo rispetto al tuo server. I codici potrebbero essere rifiutati: imposta l’ora automatica nelle impostazioni di sistema o usa l’ora del server.</item>
+        <item quantity="other">L’orologio del dispositivo è avanti di %d secondi rispetto al tuo server. I codici potrebbero essere rifiutati: imposta l’ora automatica nelle impostazioni di sistema o usa l’ora del server.</item>
+    </plurals>
+    <plurals name="clock_behind">
+        <item quantity="one">L’orologio del dispositivo è indietro di %d secondo rispetto al tuo server. I codici potrebbero essere rifiutati: imposta l’ora automatica nelle impostazioni di sistema o usa l’ora del server.</item>
+        <item quantity="other">L’orologio del dispositivo è indietro di %d secondi rispetto al tuo server. I codici potrebbero essere rifiutati: imposta l’ora automatica nelle impostazioni di sistema o usa l’ora del server.</item>
+    </plurals>
 </resources>

@@ -7,6 +7,7 @@ package com.ferlagod.mis2fa.data.local
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import com.ferlagod.mis2fa.util.TrustedClock
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -55,8 +56,19 @@ data class AppSettingsState(
     /** Avisos de [Hints] que el usuario ya ha cerrado. */
     val dismissedHints: Set<String> = emptySet(),
     /** El tutorial del primer arranque ya se ha visto (o saltado). */
-    val onboardingDone: Boolean = false
+    val onboardingDone: Boolean = false,
+    /** Diferencia medida con el reloj del servidor (servidor − dispositivo, ms). */
+    val clockOffsetMs: Long = 0L,
+    /** Cuándo se midió [clockOffsetMs]; 0 = nunca. */
+    val clockMeasuredAt: Long = 0L,
+    /** Calcular los códigos con la hora del servidor en lugar de la del dispositivo. */
+    val timeCorrection: Boolean = false
 ) {
+    /** El reloj del dispositivo va desfasado según una medida reciente. */
+    val clockSkewed: Boolean
+        get() = clockMeasuredAt > 0 && TrustedClock.isSignificant(clockOffsetMs) &&
+            System.currentTimeMillis() - clockMeasuredAt < TrustedClock.MAX_AGE_MS
+
     fun showHint(key: String) = key !in dismissedHints
 }
 
@@ -84,8 +96,15 @@ class AppSettings private constructor(context: Context) {
         showAccountName = prefs.getBoolean(KEY_SHOW_ACCOUNT, true),
         clipboardClearSeconds = prefs.getInt(KEY_CLIPBOARD_CLEAR, 30),
         dismissedHints = prefs.getStringSet(KEY_DISMISSED_HINTS, null)?.toSet().orEmpty(),
-        onboardingDone = prefs.getBoolean(KEY_ONBOARDING_DONE, false)
-    )
+        onboardingDone = prefs.getBoolean(KEY_ONBOARDING_DONE, false),
+        clockOffsetMs = prefs.getLong(KEY_CLOCK_OFFSET, 0L),
+        clockMeasuredAt = prefs.getLong(KEY_CLOCK_MEASURED_AT, 0L),
+        timeCorrection = prefs.getBoolean(KEY_TIME_CORRECTION, false)
+    ).also {
+        TrustedClock.offsetMs = it.clockOffsetMs
+        TrustedClock.measuredAt = it.clockMeasuredAt
+        TrustedClock.correct = it.timeCorrection
+    }
 
     private fun update(block: SharedPreferences.Editor.() -> Unit) {
         prefs.edit(action = block)
@@ -102,6 +121,22 @@ class AppSettings private constructor(context: Context) {
     fun setShowNextCode(enabled: Boolean) = update { putBoolean(KEY_SHOW_NEXT, enabled) }
     fun setShowAccountName(enabled: Boolean) = update { putBoolean(KEY_SHOW_ACCOUNT, enabled) }
     fun setClipboardClearSeconds(seconds: Int) = update { putInt(KEY_CLIPBOARD_CLEAR, seconds) }
+
+    fun setTimeCorrection(enabled: Boolean) = update { putBoolean(KEY_TIME_CORRECTION, enabled) }
+
+    /**
+     * Guarda el desfase medido en una sincronización. Para no reescribir las preferencias en cada
+     * una, solo se guarda si cambia en más de 1 s o si la medida anterior tiene más de una hora.
+     */
+    fun setClockOffset(offsetMs: Long) {
+        val now = System.currentTimeMillis()
+        val current = _state.value
+        if (kotlin.math.abs(offsetMs - current.clockOffsetMs) < 1_000 && now - current.clockMeasuredAt < 60 * 60 * 1000L) return
+        update {
+            putLong(KEY_CLOCK_OFFSET, offsetMs)
+            putLong(KEY_CLOCK_MEASURED_AT, now)
+        }
+    }
 
     fun setOnboardingDone() {
         if (!_state.value.onboardingDone) update { putBoolean(KEY_ONBOARDING_DONE, true) }
@@ -126,6 +161,9 @@ class AppSettings private constructor(context: Context) {
         private const val KEY_CLIPBOARD_CLEAR = "clipboard_clear_seconds"
         private const val KEY_DISMISSED_HINTS = "dismissed_hints"
         private const val KEY_ONBOARDING_DONE = "onboarding_done"
+        private const val KEY_CLOCK_OFFSET = "clock_offset_ms"
+        private const val KEY_CLOCK_MEASURED_AT = "clock_measured_at"
+        private const val KEY_TIME_CORRECTION = "time_correction"
 
         val CLIPBOARD_CLEAR_OPTIONS = listOf(15, 30, 60, 0)
 

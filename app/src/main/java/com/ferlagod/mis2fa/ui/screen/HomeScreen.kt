@@ -52,6 +52,7 @@ import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material.icons.rounded.Settings
@@ -99,6 +100,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onLongClick
@@ -129,6 +131,7 @@ import com.ferlagod.mis2fa.ui.components.syncErrorText
 import com.ferlagod.mis2fa.ui.theme.AccentOrange
 import com.ferlagod.mis2fa.ui.theme.AccentRed
 import com.ferlagod.mis2fa.ui.theme.CodeTextStyle
+import com.ferlagod.mis2fa.util.TrustedClock
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -149,7 +152,8 @@ class HomeActions(
     val onSync: () -> Unit,
     val onEnableAppLock: () -> Unit,
     val onReenterPassword: () -> Unit,
-    val onDismissHint: (String) -> Unit
+    val onDismissHint: (String) -> Unit,
+    val onFixClock: () -> Unit
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -181,7 +185,8 @@ fun HomeScreen(
     LaunchedEffect(lifecycleOwner) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
-                now.longValue = System.currentTimeMillis()
+                // Hora del dispositivo, o la del servidor si el usuario ha pedido corregirla.
+                now.longValue = TrustedClock.codeTime()
                 delay(100)
             }
         }
@@ -343,6 +348,15 @@ fun HomeScreen(
 
 private const val REVEAL_MS = 15_000L
 
+/** "Tu reloj va 42 s adelantado…" a partir del desfase servidor − dispositivo. */
+@Composable
+fun clockSkewText(offsetMs: Long): String {
+    val seconds = (kotlin.math.abs(offsetMs) / 1000).toInt()
+    // offset > 0: el servidor va por delante, así que el móvil va atrasado.
+    return if (offsetMs > 0) pluralStringResource(R.plurals.clock_behind, seconds, seconds)
+    else pluralStringResource(R.plurals.clock_ahead, seconds, seconds)
+}
+
 @Composable
 private fun SyncStatusButton(state: SyncState, onClick: () -> Unit, onError: () -> Unit) {
     when (state) {
@@ -393,6 +407,16 @@ private fun Banners(
                 onAction = actions.onOpenSettings
             )
         }
+    }
+    // Reloj desfasado: los códigos TOTP fallarían. Se ofrece usar la hora del servidor.
+    if (settings.clockSkewed && !settings.timeCorrection) {
+        HintCard(
+            text = clockSkewText(settings.clockOffsetMs),
+            icon = Icons.Rounded.Schedule,
+            tint = AccentOrange,
+            actionLabel = stringResource(R.string.clock_fix_action),
+            onAction = actions.onFixClock
+        )
     }
     // Los consejos se muestran de uno en uno, del más importante al menos, para no saturar.
     when {

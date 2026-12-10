@@ -7,6 +7,7 @@ package com.ferlagod.mis2fa.data.sync
 import android.content.Context
 import android.util.Log
 import com.ferlagod.mis2fa.data.TokenRepository
+import com.ferlagod.mis2fa.data.local.AppSettings
 import com.ferlagod.mis2fa.data.local.NextcloudCredentials
 import com.ferlagod.mis2fa.data.local.SecureSettings
 import com.ferlagod.mis2fa.data.local.SyncConfig
@@ -74,6 +75,7 @@ sealed interface SyncState {
 class SyncManager private constructor(context: Context) {
 
     private val secure = SecureSettings.getInstance(context)
+    private val appSettings = AppSettings.getInstance(context)
     private val repository = TokenRepository.getInstance(context)
     private val mutex = Mutex()
 
@@ -155,6 +157,7 @@ class SyncManager private constructor(context: Context) {
         client.ensureRootFolder()
         repeat(MAX_ATTEMPTS) {
             val remote: RemoteFile? = client.download(FILE_NAME)
+            remote?.clockOffsetMs?.let(appSettings::setClockOffset)
             try {
                 if (remote == null) {
                     // Primera subida, o el fichero desapareció del servidor: se recrea con lo local.

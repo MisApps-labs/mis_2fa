@@ -4,6 +4,7 @@
 
 package com.ferlagod.mis2fa.data.remote
 
+import com.ferlagod.mis2fa.util.TrustedClock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.Credentials
@@ -35,8 +36,11 @@ class WebDavPreconditionFailedException : WebDavException(412, "El fichero cambi
 /** El fichero remoto supera [WebDavClient.MAX_DOWNLOAD_BYTES]: no es una bóveda de Mis 2FA. */
 class WebDavTooLargeException : WebDavException(413, "El fichero del servidor es demasiado grande")
 
-/** Fichero descargado junto con su ETag. */
-class RemoteFile(val bytes: ByteArray, val etag: String?)
+/**
+ * Fichero descargado junto con su ETag y, si el servidor la envía, la diferencia entre su reloj
+ * y el del dispositivo (ver [com.ferlagod.mis2fa.util.TrustedClock]).
+ */
+class RemoteFile(val bytes: ByteArray, val etag: String?, val clockOffsetMs: Long? = null)
 
 /**
  * Cliente WebDAV mínimo para Nextcloud / ownCloud (RFC 4918).
@@ -157,13 +161,16 @@ class WebDavClient(
             response.throwIfAuthError()
             if (response.code == 404) return@withContext null
             if (!response.isSuccessful) throw WebDavException(response.code, "Error al descargar $name (${response.code})")
-            val body = response.body ?: return@withContext RemoteFile(ByteArray(0), null)
+            val offset = response.headers.getDate("Date")?.time?.let {
+                TrustedClock.offsetFromHttpDate(it, response.sentRequestAtMillis, response.receivedResponseAtMillis)
+            }
+            val body = response.body ?: return@withContext RemoteFile(ByteArray(0), null, offset)
             if (body.contentLength() > MAX_DOWNLOAD_BYTES) throw WebDavTooLargeException()
             // contentLength puede ser -1 (chunked): se lee como mucho un byte más del límite.
             val source = body.source()
             source.request(MAX_DOWNLOAD_BYTES + 1)
             if (source.buffer.size > MAX_DOWNLOAD_BYTES) throw WebDavTooLargeException()
-            RemoteFile(source.buffer.readByteArray(), normalizeEtag(response.header("OC-ETag") ?: response.header("ETag")))
+            RemoteFile(source.buffer.readByteArray(), normalizeEtag(response.header("OC-ETag") ?: response.header("ETag")), offset)
         }
     }
 

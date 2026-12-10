@@ -306,4 +306,15 @@
     </plurals>
     <string name="password_current">Current password</string>
     <string name="password_new">New password</string>
+    <string name="clock_fix_action">Use server time</string>
+    <string name="clock_correction">Correct the time with Nextcloud</string>
+    <string name="clock_correction_desc">Codes are calculated with your server’s clock. Useful if this device’s time is wrong and you can’t change it.</string>
+    <plurals name="clock_ahead">
+        <item quantity="one">This device’s clock is %d second ahead of your server. Time-based codes may be rejected: set the time automatically in system settings or use the server time.</item>
+        <item quantity="other">This device’s clock is %d seconds ahead of your server. Time-based codes may be rejected: set the time automatically in system settings or use the server time.</item>
+    </plurals>
+    <plurals name="clock_behind">
+        <item quantity="one">This device’s clock is %d second behind your server. Time-based codes may be rejected: set the time automatically in system settings or use the server time.</item>
+        <item quantity="other">This device’s clock is %d seconds behind your server. Time-based codes may be rejected: set the time automatically in system settings or use the server time.</item>
+    </plurals>
 </resources>

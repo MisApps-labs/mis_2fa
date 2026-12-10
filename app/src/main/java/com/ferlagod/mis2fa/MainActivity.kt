@@ -412,7 +412,8 @@ private fun AppNavigation(
                     onSync = viewModel::syncNow,
                     onEnableAppLock = { onAppLockChange(true) },
                     onReenterPassword = { passwordError = null; showReenterPassword = true },
-                    onDismissHint = viewModel::dismissHint
+                    onDismissHint = viewModel::dismissHint,
+                    onFixClock = { viewModel.setTimeCorrection(true) }
                 )
             )
         }
@@ -469,6 +470,7 @@ private fun AppNavigation(
                     onBlockScreenshotsChange = viewModel::setBlockScreenshots,
                     onHideCodesChange = viewModel::setHideCodes,
                     onClipboardClearChange = viewModel::setClipboardClearSeconds,
+                    onTimeCorrectionChange = viewModel::setTimeCorrection,
                     onConnect = { server, user, appPassword, master, onResult ->
                         viewModel.connect(server, user, appPassword, master, onResult)
                     },
