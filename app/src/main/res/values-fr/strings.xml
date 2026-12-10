@@ -179,7 +179,6 @@
     <string name="amoled_mode_desc">En mode sombre, économise la batterie sur les écrans OLED</string>
     <string name="show_account_name">Afficher le nom du compte</string>
     <string name="show_next_code">Afficher le code suivant</string>
-    <string name="show_next_code_desc">Pratique quand le code actuel va expirer</string>
     <string name="sort_by">Trier par</string>
     <string name="sort_issuer">Service (A–Z)</string>
     <string name="sort_account">Compte (A–Z)</string>
@@ -364,4 +363,5 @@
     <string name="sort_custom">Manuel</string>
     <string name="torch_on">Allumer la lampe</string>
     <string name="torch_off">Éteindre la lampe</string>
+    <string name="show_next_code_desc">Affiché pendant les 10 dernières secondes du code actuel</string>
 </resources>

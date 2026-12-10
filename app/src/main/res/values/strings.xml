@@ -188,7 +188,6 @@
     <string name="amoled_mode_desc">In dark mode, saves battery on OLED screens</string>
     <string name="show_account_name">Show account name</string>
     <string name="show_next_code">Show next code</string>
-    <string name="show_next_code_desc">Handy when the current code is about to expire</string>
     <string name="sort_by">Sort by</string>
     <string name="sort_issuer">Service (A–Z)</string>
     <string name="sort_account">Account (A–Z)</string>
@@ -372,4 +371,5 @@
     <string name="sort_custom">Manual</string>
     <string name="torch_on">Turn on flashlight</string>
     <string name="torch_off">Turn off flashlight</string>
+    <string name="show_next_code_desc">Shown during the last 10 seconds of the current code</string>
 </resources>

@@ -188,7 +188,6 @@
     <string name="amoled_mode_desc">En modo oscuro, ahorra batería en pantallas OLED</string>
     <string name="show_account_name">Mostrar el nombre de la cuenta</string>
     <string name="show_next_code">Mostrar el siguiente código</string>
-    <string name="show_next_code_desc">Útil cuando al código actual le quedan pocos segundos</string>
     <string name="sort_by">Ordenar por</string>
     <string name="sort_issuer">Servicio (A–Z)</string>
     <string name="sort_account">Cuenta (A–Z)</string>
@@ -376,4 +375,5 @@
     <string name="sort_custom">Manual</string>
     <string name="torch_on">Encender la linterna</string>
     <string name="torch_off">Apagar la linterna</string>
+    <string name="show_next_code_desc">Aparece en los últimos 10 segundos del código actual</string>
 </resources>

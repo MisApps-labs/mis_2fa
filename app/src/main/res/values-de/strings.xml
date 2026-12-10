@@ -175,7 +175,6 @@
     <string name="amoled_mode_desc">Spart im dunklen Design Akku auf OLED-Bildschirmen</string>
     <string name="show_account_name">Kontonamen anzeigen</string>
     <string name="show_next_code">Nächsten Code anzeigen</string>
-    <string name="show_next_code_desc">Praktisch, wenn der aktuelle Code gleich abläuft</string>
     <string name="sort_by">Sortieren nach</string>
     <string name="sort_issuer">Dienst (A–Z)</string>
     <string name="sort_account">Konto (A–Z)</string>
@@ -356,4 +355,5 @@
     <string name="sort_custom">Manuell</string>
     <string name="torch_on">Taschenlampe einschalten</string>
     <string name="torch_off">Taschenlampe ausschalten</string>
+    <string name="show_next_code_desc">Wird in den letzten 10 Sekunden des aktuellen Codes angezeigt</string>
 </resources>

@@ -412,6 +412,7 @@ fun HomeScreen(
     }
 }
 
+private const val NEXT_CODE_WINDOW_MS = 10_000L
 private const val HOTP_VISIBLE_MS = 60_000L
 private const val REVEAL_MS = 15_000L
 
@@ -611,9 +612,14 @@ private fun TokenCard(
         if (isTimeBased) OtpGenerator.nextCode(token, step * token.period * 1000L, key) else null
     }
     val codeColor by animateColorAsState(
-        if (expiring) AccentRed else MaterialTheme.colorScheme.primary,
+        // Neutro para que se lea bien; el rojo solo avisa de que está a punto de cambiar.
+        if (expiring) AccentRed else MaterialTheme.colorScheme.onSurface,
         label = "codeColor"
     )
+    // El siguiente código solo interesa cuando al actual le queda poco.
+    val nextSoon by remember(token.period, isTimeBased) {
+        derivedStateOf { isTimeBased && OtpGenerator.millisRemaining(now.value, token.period) <= NEXT_CODE_WINDOW_MS }
+    }
     val copyLabel = stringResource(R.string.cd_copy_code)
     val moreLabel = stringResource(R.string.cd_more_options)
 
@@ -677,7 +683,7 @@ private fun TokenCard(
             Column(horizontalAlignment = Alignment.End) {
                 if (isTimeBased) {
                     CountdownRing(period = token.period, now = now)
-                    if (settings.showNextCode && nextCode != null) {
+                    if (settings.showNextCode && nextCode != null && nextSoon) {
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = if (hidden) maskFor(nextCode) else OtpGenerator.format(nextCode),

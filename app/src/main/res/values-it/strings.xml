@@ -179,7 +179,6 @@
     <string name="amoled_mode_desc">In modalità scura, risparmia batteria sugli schermi OLED</string>
     <string name="show_account_name">Mostra il nome dell\'account</string>
     <string name="show_next_code">Mostra il codice successivo</string>
-    <string name="show_next_code_desc">Utile quando il codice attuale sta per scadere</string>
     <string name="sort_by">Ordina per</string>
     <string name="sort_issuer">Servizio (A–Z)</string>
     <string name="sort_account">Account (A–Z)</string>
@@ -364,4 +363,5 @@
     <string name="sort_custom">Manuale</string>
     <string name="torch_on">Accendi la torcia</string>
     <string name="torch_off">Spegni la torcia</string>
+    <string name="show_next_code_desc">Compare negli ultimi 10 secondi del codice attuale</string>
 </resources>
