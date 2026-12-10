@@ -121,6 +121,13 @@ class UriParsingTest {
     }
 
     @Test
+    fun detectsIssuerMismatch() {
+        assertEquals("MiBanco" to "Evil", OtpAuthUri.issuerMismatch("otpauth://totp/MiBanco:yo?secret=JBSWY3DPEHPK3PXP&issuer=Evil"))
+        assertEquals(null, OtpAuthUri.issuerMismatch("otpauth://totp/GitHub:yo?secret=JBSWY3DPEHPK3PXP&issuer=github"))
+        assertEquals(null, OtpAuthUri.issuerMismatch("otpauth://totp/yo?secret=JBSWY3DPEHPK3PXP&issuer=GitHub"))
+    }
+
+    @Test
     fun parsesGoogleMigration() {
         val otp1 = ByteArrayOutputStream().apply {
             field(this, 1, "12345678901234567890".toByteArray())

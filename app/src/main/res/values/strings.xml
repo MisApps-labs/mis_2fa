@@ -338,4 +338,5 @@
         <item quantity="one">The icon will be requested from this website (guessed from the service name). It will see your IP address; nothing about your accounts is sent. Check that it belongs to the service:</item>
         <item quantity="other">The icons will be requested from these %d websites (guessed from the service names). Each will see your IP address; nothing about your accounts is sent. Check that they belong to your services:</item>
     </plurals>
+    <string name="link_issuer_mismatch">⚠️ This link names two different services (“%1$s” and “%2$s”). Legitimate websites don’t do this: only add it if you were setting up two-step verification right now.</string>
 </resources>

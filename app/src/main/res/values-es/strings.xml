@@ -342,4 +342,5 @@
         <item quantity="one">Se pedirá el icono a esta web (adivinada a partir del nombre del servicio). Verá tu dirección IP; no se envía nada de tus cuentas. Comprueba que es la del servicio:</item>
         <item quantity="other">Se pedirán los iconos a estas %d webs (adivinadas a partir del nombre de cada servicio). Cada una verá tu dirección IP; no se envía nada de tus cuentas. Comprueba que son las de tus servicios:</item>
     </plurals>
+    <string name="link_issuer_mismatch">⚠️ Este enlace nombra dos servicios distintos («%1$s» y «%2$s»). Las webs legítimas no lo hacen: añádelo solo si estabas activando ahora la verificación en dos pasos.</string>
 </resources>

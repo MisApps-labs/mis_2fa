@@ -322,4 +322,5 @@
         <item quantity="one">Das Symbol wird von dieser Website angefordert (aus dem Dienstnamen erraten). Sie sieht deine IP-Adresse; nichts über deine Konten wird gesendet. Prüfe, ob sie zum Dienst gehört:</item>
         <item quantity="other">Die Symbole werden von diesen %d Websites angefordert (aus den Dienstnamen erraten). Jede sieht deine IP-Adresse; nichts über deine Konten wird gesendet. Prüfe, ob sie zu deinen Diensten gehören:</item>
     </plurals>
+    <string name="link_issuer_mismatch">⚠️ Dieser Link nennt zwei verschiedene Dienste („%1$s“ und „%2$s“). Seriöse Websites tun das nicht: Füge ihn nur hinzu, wenn du gerade die Zwei-Faktor-Anmeldung einrichtest.</string>
 </resources>

@@ -748,7 +748,8 @@ private fun AppNavigation(
             ConfirmDialog(
                 title = stringResource(R.string.link_add_title),
                 message = when (summary) {
-                    is LinkSummary.Single -> stringResource(R.string.link_add_message, summary.name)
+                    is LinkSummary.Single -> stringResource(R.string.link_add_message, summary.name) +
+                        (summary.mismatch?.let { (label, param) -> "\n\n" + stringResource(R.string.link_issuer_mismatch, label, param) } ?: "")
                     is LinkSummary.Batch -> pluralStringResource(R.plurals.link_add_batch, summary.count, summary.count)
                 },
                 confirmLabel = stringResource(R.string.add_account),
@@ -844,12 +845,12 @@ private fun AppNavigation(
 
 /** Resumen de un enlace externo para confirmar antes de añadirlo. */
 private sealed interface LinkSummary {
-    data class Single(val name: String) : LinkSummary
+    data class Single(val name: String, val mismatch: Pair<String, String>? = null) : LinkSummary
     data class Batch(val count: Int) : LinkSummary
 
     companion object {
         fun of(link: String): LinkSummary? =
-            OtpAuthUri.parseOrNull(link)?.let { Single(it.displayName) }
+            OtpAuthUri.parseOrNull(link)?.let { Single(it.displayName, OtpAuthUri.issuerMismatch(link)) }
                 ?: runCatching { GoogleMigration.parse(link).tokens.size }.getOrNull()?.takeIf { it > 0 }?.let { Batch(it) }
     }
 }

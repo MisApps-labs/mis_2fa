@@ -86,6 +86,22 @@ object OtpAuthUri {
         )
     }
 
+    /**
+     * Emisores distintos en la etiqueta y en el parámetro `issuer` ("Banco:yo?issuer=Otro"): un
+     * enlace legítimo no lo hace, así que puede ser un intento de colar una cuenta con otro
+     * nombre. Devuelve (etiqueta, parámetro) o null si coinciden o falta alguno.
+     */
+    fun issuerMismatch(raw: String): Pair<String, String>? {
+        val text = raw.trim()
+        if (!isOtpAuth(text)) return null
+        val afterType = text.substring(SCHEME.length).substringAfter('/', "")
+        val label = decode(afterType.substringBefore('?')).trim()
+        val labelIssuer = label.substringBefore(':', "").trim()
+        val param = parseQuery(afterType.substringAfter('?', ""))["issuer"]?.trim().orEmpty()
+        if (labelIssuer.isEmpty() || param.isEmpty() || labelIssuer.equals(param, ignoreCase = true)) return null
+        return labelIssuer to param
+    }
+
     fun parseOrNull(raw: String): Token? = try {
         parse(raw)
     } catch (_: IllegalArgumentException) {

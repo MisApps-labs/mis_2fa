@@ -330,4 +330,5 @@
         <item quantity="one">L’icône sera demandée à ce site (deviné à partir du nom du service). Il verra votre adresse IP ; rien sur vos comptes n’est envoyé. Vérifiez qu’il appartient au service :</item>
         <item quantity="other">Les icônes seront demandées à ces %d sites (devinés à partir du nom des services). Chacun verra votre adresse IP ; rien sur vos comptes n’est envoyé. Vérifiez qu’ils appartiennent à vos services :</item>
     </plurals>
+    <string name="link_issuer_mismatch">⚠️ Ce lien mentionne deux services différents (« %1$s » et « %2$s »). Les sites légitimes ne font pas cela : ne l’ajoutez que si vous configuriez la validation en deux étapes à l’instant.</string>
 </resources>
