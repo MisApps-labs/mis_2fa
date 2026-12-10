@@ -137,13 +137,19 @@ class TokenRepository private constructor(context: Context) {
     }
 
     /** Borra definitivamente (solo desde la papelera) y deja una lápida para el resto de dispositivos. */
-    suspend fun deletePermanently(ids: Collection<String>) = mutate { current ->
-        val now = TrustedClock.serverTime()
-        val targets = current.tokens.filter { it.id in ids && it.isTrashed }.map { it.id }.toSet()
-        current.copy(
-            tokens = current.tokens.filterNot { it.id in targets },
-            tombstones = current.tombstones + targets.associateWith { now }
-        )
+    suspend fun deletePermanently(ids: Collection<String>) {
+        var deleted = emptySet<String>()
+        mutate { current ->
+            val now = TrustedClock.serverTime()
+            val targets = current.tokens.filter { it.id in ids && it.isTrashed }.map { it.id }.toSet()
+            deleted = targets
+            current.copy(
+                tokens = current.tokens.filterNot { it.id in targets },
+                tombstones = current.tombstones + targets.associateWith { now }
+            )
+        }
+        // Borrado definitivo de verdad: tampoco quedan en las copias internas.
+        withContext(Dispatchers.IO) { store.purgeFromSnapshots(deleted) }
     }
 
     suspend fun emptyTrash() = deletePermanently(_vault.value.trashed.map { it.id })

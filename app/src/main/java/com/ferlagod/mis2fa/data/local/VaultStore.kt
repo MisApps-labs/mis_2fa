@@ -37,6 +37,8 @@ class VaultStore(context: Context) {
         const val SNAPSHOT_INTERVAL_MS = 60 * 60 * 1000L
         const val SNAPSHOT_PREFIX = "vault-"
         const val SNAPSHOT_SUFFIX = ".bin"
+        const val DAMAGED_PREFIX = "vault.bin.damaged-"
+        const val MAX_DAMAGED = 2
     }
 
     private val dir = File(context.filesDir, "vault")
@@ -59,7 +61,13 @@ class VaultStore(context: Context) {
                 val data = decode(main.decryptRaw(snapshot.readBytes()))
                 Log.w(TAG, "Bóveda recuperada de ${snapshot.name}")
                 // El fichero dañado no se pierde: se aparta por si algún día se puede analizar.
-                runCatching { main.file.copyTo(File(dir, "vault.bin.damaged-${System.currentTimeMillis()}"), overwrite = false) }
+                runCatching {
+                    main.file.copyTo(File(dir, "$DAMAGED_PREFIX${System.currentTimeMillis()}"), overwrite = false)
+                    // Solo se conservan los más recientes: también contienen cuentas (cifradas).
+                    dir.listFiles { f -> f.name.startsWith(DAMAGED_PREFIX) }
+                        ?.sortedByDescending { it.name.removePrefix(DAMAGED_PREFIX).toLongOrNull() ?: 0L }
+                        ?.drop(MAX_DAMAGED)?.forEach { it.delete() }
+                }
                 save(data, snapshotPrevious = false)
                 return data
             } catch (e: Exception) {
@@ -108,6 +116,24 @@ class VaultStore(context: Context) {
             }
         }
         main.write(encodeWith(data, newKey))
+    }
+
+    /**
+     * Quita de las instantáneas las cuentas borradas definitivamente: si no, su clave secreta
+     * seguiría en el dispositivo (cifrada) durante días. Las instantáneas ilegibles se borran.
+     */
+    fun purgeFromSnapshots(ids: Set<String>) {
+        if (ids.isEmpty()) return
+        for (snapshot in snapshots()) {
+            try {
+                val old = decode(main.decryptRaw(snapshot.readBytes()))
+                if (old.tokens.none { it.id in ids }) continue
+                writeRaw(snapshot, encode(old.copy(tokens = old.tokens.filterNot { it.id in ids })))
+            } catch (e: Exception) {
+                Log.w(TAG, "Instantánea ilegible al purgar; se borra: ${snapshot.name}", e)
+                snapshot.delete()
+            }
+        }
     }
 
     /** Descifra con el Keystore y la capa interior actual (para [reencryptAll]). */
