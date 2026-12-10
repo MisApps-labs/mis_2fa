@@ -652,7 +652,7 @@ private fun AppNavigation(
                 existing = existing,
                 onBack = { navController.popBackStack() },
                 onSave = { token ->
-                    viewModel.saveToken(token, isNew = existing == null) { navController.popBackStack(Routes.HOME, inclusive = false) }
+                    viewModel.saveToken(token, original = existing) { navController.popBackStack(Routes.HOME, inclusive = false) }
                 },
                 onRevealSecret = requireAuth,
                 onFetchIcon = viewModel::fetchIcon

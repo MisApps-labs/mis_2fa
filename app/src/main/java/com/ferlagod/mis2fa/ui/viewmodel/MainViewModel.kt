@@ -151,14 +151,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     // Cuentas
     // ------------------------------------------------------------------
 
-    fun saveToken(token: Token, isNew: Boolean, onDone: () -> Unit) = viewModelScope.launch {
+    /** [original]: la cuenta tal como se abrió en el editor (null = cuenta nueva). */
+    fun saveToken(token: Token, original: Token?, onDone: () -> Unit) = viewModelScope.launch {
         guarded {
-            if (isNew) {
+            if (original == null) {
                 val result = repository.add(listOf(token))
                 if (result.added == 0) emit(UiEvent.Text(R.string.account_duplicate, listOf(token.displayName)))
                 else emit(UiEvent.Text(R.string.account_added, listOf(token.displayName)))
             } else {
-                repository.update(token)
+                repository.applyEdit(original, token)
                 emit(UiEvent.Text(R.string.account_saved))
             }
             onDone()

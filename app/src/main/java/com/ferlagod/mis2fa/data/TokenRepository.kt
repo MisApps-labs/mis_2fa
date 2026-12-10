@@ -105,6 +105,15 @@ class TokenRepository private constructor(context: Context) {
         return result
     }
 
+    /**
+     * Guarda una edición aplicando solo los campos que el usuario cambió ([original] es la cuenta
+     * tal como se abrió en el editor) sobre la versión actual. Así no se deshace lo que llegó por
+     * sincronización mientras se editaba (fijada, icono, contador HOTP…).
+     */
+    suspend fun applyEdit(original: Token, edited: Token) = mutate { current ->
+        current.copy(tokens = current.tokens.map { if (it.id == original.id) mergeEdit(it, original, edited).copy(updatedAt = stamp(it.updatedAt)) else it })
+    }
+
     suspend fun update(token: Token) = mutate { current ->
         current.copy(tokens = current.tokens.map { if (it.id == token.id) token.copy(updatedAt = stamp(it.updatedAt)) else it })
     }
@@ -194,6 +203,23 @@ class TokenRepository private constructor(context: Context) {
         private const val TAG = "TokenRepository"
 
         private fun stamp(now: Long, previous: Long) = maxOf(now, previous + 1)
+
+        /** Lo que cambió entre [original] y [edited], aplicado sobre [current]. */
+        internal fun mergeEdit(current: Token, original: Token, edited: Token): Token {
+            fun <T> pick(get: (Token) -> T): T = if (get(edited) != get(original)) get(edited) else get(current)
+            return current.copy(
+                issuer = pick { it.issuer },
+                account = pick { it.account },
+                secret = pick { it.secret },
+                type = pick { it.type },
+                algorithm = pick { it.algorithm },
+                digits = pick { it.digits },
+                period = pick { it.period },
+                counter = pick { it.counter },
+                icon = pick { it.icon },
+                pinned = pick { it.pinned }
+            )
+        }
 
         /**
          * Añade [tokens] a [current] evitando duplicados (mismo secreto, emisor y cuenta). Si el

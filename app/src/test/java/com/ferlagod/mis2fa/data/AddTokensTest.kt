@@ -59,4 +59,16 @@ class AddTokensTest {
         assertEquals(1, result.duplicates)
         assertEquals(1, next.tokens.size)
     }
+
+    @Test
+    fun editKeepsChangesMadeElsewhereMeanwhile() {
+        val original = Token(id = "x", issuer = "Old", secret = secret, counter = 3)
+        // Mientras se editaba llegó por sincronización: fijada y contador más alto.
+        val current = original.copy(pinned = true, counter = 7)
+        val edited = original.copy(issuer = "New")
+        val merged = TokenRepository.mergeEdit(current, original, edited)
+        assertEquals("New", merged.issuer)
+        assertEquals(true, merged.pinned)
+        assertEquals(7L, merged.counter)
+    }
 }
