@@ -19,6 +19,7 @@ import com.ferlagod.mis2fa.data.AddResult
 import com.ferlagod.mis2fa.data.TokenRepository
 import com.ferlagod.mis2fa.data.backup.ImportContent
 import com.ferlagod.mis2fa.data.backup.ImportParser
+import com.ferlagod.mis2fa.data.backup.ImportPreview
 import com.ferlagod.mis2fa.data.local.AppSettings
 import com.ferlagod.mis2fa.data.local.SecureSettings
 import com.ferlagod.mis2fa.security.VaultLock
@@ -115,6 +116,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     /** Operación larga en curso (importar, exportar, conectar…). */
     private val _busy = MutableStateFlow(false)
     val busy: StateFlow<Boolean> = _busy.asStateFlow()
+
+    /** Cuentas leídas de un fichero, pendientes de que el usuario elija cuáles importar. */
+    private val _importPreview = MutableStateFlow<ImportPreview?>(null)
+    val importPreview: StateFlow<ImportPreview?> = _importPreview.asStateFlow()
 
     /** Copia cifrada pendiente de contraseña para importarla. */
     private val _pendingEncryptedImport = MutableStateFlow<VaultEnvelope?>(null)
@@ -328,7 +333,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
             } ?: throw IllegalArgumentException("Sin contenido")
             when (val content = ImportParser.parse(text)) {
-                is ImportContent.Tokens -> reportAdd(repository.add(content.tokens), content.skipped)
+                is ImportContent.Tokens -> showImportPreview(content.tokens, content.skipped)
                 is ImportContent.Encrypted -> _pendingEncryptedImport.value = content.envelope
                 is ImportContent.Unsupported -> emit(
                     UiEvent.Text(
@@ -350,6 +355,27 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Nada se añade sin que el usuario lo vea antes: se abre la vista previa. */
+    private fun showImportPreview(tokens: List<Token>, skipped: Int) {
+        if (tokens.isEmpty()) {
+            reportAdd(AddResult(0, 0), skipped)
+            return
+        }
+        _importPreview.value = ImportPreview.build(repository.snapshot().tokens, tokens, skipped)
+    }
+
+    /** Importa las cuentas elegidas en la vista previa. */
+    fun confirmImport(selected: List<Token>) = viewModelScope.launch {
+        val preview = _importPreview.value ?: return@launch
+        _importPreview.value = null
+        if (selected.isEmpty()) return@launch
+        guarded { reportAdd(repository.add(selected), preview.skipped) }
+    }
+
+    fun cancelImport() {
+        _importPreview.value = null
+    }
+
     fun cancelEncryptedImport() {
         _pendingEncryptedImport.value = null
     }
@@ -362,7 +388,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val key = VaultCodec.unlock(envelope, password)
             val data = withContext(Dispatchers.Default) { envelope.decrypt(key) }
             _pendingEncryptedImport.value = null
-            reportAdd(repository.add(data.active))
+            showImportPreview(data.active, 0)
         } catch (_: WrongPasswordException) {
             onWrongPassword()
         } catch (e: Exception) {

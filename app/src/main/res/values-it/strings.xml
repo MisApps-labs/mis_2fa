@@ -331,4 +331,22 @@
         <item quantity="other">Le icone verranno richieste a questi %d siti (dedotti dal nome dei servizi). Ognuno vedrà il tuo indirizzo IP; nulla dei tuoi account viene inviato. Controlla che appartengano ai tuoi servizi:</item>
     </plurals>
     <string name="link_issuer_mismatch">⚠️ Questo link indica due servizi diversi («%1$s» e «%2$s»). I siti legittimi non lo fanno: aggiungilo solo se stavi attivando ora la verifica in due passaggi.</string>
+    <string name="import_preview_title">Importa account</string>
+    <string name="select_all">Seleziona tutti</string>
+    <string name="select_none">Deseleziona tutti</string>
+    <string name="import_status_exists">Già in Mis 2FA</string>
+    <string name="import_status_same_secret">Stessa chiave di «%1$s»: probabilmente lo stesso account rinominato</string>
+    <string name="import_status_weak">Chiave molto corta: controllala</string>
+    <plurals name="import_preview_summary">
+        <item quantity="one">Il file contiene %d account.</item>
+        <item quantity="other">Il file contiene %d account.</item>
+    </plurals>
+    <plurals name="import_preview_skipped">
+        <item quantity="one">%d voce non è leggibile o è ripetuta.</item>
+        <item quantity="other">%d voci non sono leggibili o sono ripetute.</item>
+    </plurals>
+    <plurals name="import_preview_action">
+        <item quantity="one">Importa %d</item>
+        <item quantity="other">Importa %d</item>
+    </plurals>
 </resources>

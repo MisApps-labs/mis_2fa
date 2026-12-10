@@ -339,4 +339,22 @@
         <item quantity="other">The icons will be requested from these %d websites (guessed from the service names). Each will see your IP address; nothing about your accounts is sent. Check that they belong to your services:</item>
     </plurals>
     <string name="link_issuer_mismatch">⚠️ This link names two different services (“%1$s” and “%2$s”). Legitimate websites don’t do this: only add it if you were setting up two-step verification right now.</string>
+    <string name="import_preview_title">Import accounts</string>
+    <string name="select_all">Select all</string>
+    <string name="select_none">Select none</string>
+    <string name="import_status_exists">Already in Mis 2FA</string>
+    <string name="import_status_same_secret">Same key as “%1$s”: probably the same account renamed</string>
+    <string name="import_status_weak">Very short key: check it</string>
+    <plurals name="import_preview_summary">
+        <item quantity="one">The file contains %d account.</item>
+        <item quantity="other">The file contains %d accounts.</item>
+    </plurals>
+    <plurals name="import_preview_skipped">
+        <item quantity="one">%d entry could not be read or is repeated.</item>
+        <item quantity="other">%d entries could not be read or are repeated.</item>
+    </plurals>
+    <plurals name="import_preview_action">
+        <item quantity="one">Import %d</item>
+        <item quantity="other">Import %d</item>
+    </plurals>
 </resources>

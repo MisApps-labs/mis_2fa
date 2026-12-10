@@ -323,4 +323,22 @@
         <item quantity="other">Die Symbole werden von diesen %d Websites angefordert (aus den Dienstnamen erraten). Jede sieht deine IP-Adresse; nichts über deine Konten wird gesendet. Prüfe, ob sie zu deinen Diensten gehören:</item>
     </plurals>
     <string name="link_issuer_mismatch">⚠️ Dieser Link nennt zwei verschiedene Dienste („%1$s“ und „%2$s“). Seriöse Websites tun das nicht: Füge ihn nur hinzu, wenn du gerade die Zwei-Faktor-Anmeldung einrichtest.</string>
+    <string name="import_preview_title">Konten importieren</string>
+    <string name="select_all">Alle auswählen</string>
+    <string name="select_none">Keine auswählen</string>
+    <string name="import_status_exists">Bereits in Mis 2FA</string>
+    <string name="import_status_same_secret">Gleicher Schlüssel wie „%1$s“: wahrscheinlich dasselbe Konto, umbenannt</string>
+    <string name="import_status_weak">Sehr kurzer Schlüssel: prüfe ihn</string>
+    <plurals name="import_preview_summary">
+        <item quantity="one">Die Datei enthält %d Konto.</item>
+        <item quantity="other">Die Datei enthält %d Konten.</item>
+    </plurals>
+    <plurals name="import_preview_skipped">
+        <item quantity="one">%d Eintrag ist unlesbar oder doppelt.</item>
+        <item quantity="other">%d Einträge sind unlesbar oder doppelt.</item>
+    </plurals>
+    <plurals name="import_preview_action">
+        <item quantity="one">%d importieren</item>
+        <item quantity="other">%d importieren</item>
+    </plurals>
 </resources>

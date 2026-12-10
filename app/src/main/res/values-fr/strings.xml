@@ -331,4 +331,22 @@
         <item quantity="other">Les icônes seront demandées à ces %d sites (devinés à partir du nom des services). Chacun verra votre adresse IP ; rien sur vos comptes n’est envoyé. Vérifiez qu’ils appartiennent à vos services :</item>
     </plurals>
     <string name="link_issuer_mismatch">⚠️ Ce lien mentionne deux services différents (« %1$s » et « %2$s »). Les sites légitimes ne font pas cela : ne l’ajoutez que si vous configuriez la validation en deux étapes à l’instant.</string>
+    <string name="import_preview_title">Importer des comptes</string>
+    <string name="select_all">Tout cocher</string>
+    <string name="select_none">Tout décocher</string>
+    <string name="import_status_exists">Déjà dans Mis 2FA</string>
+    <string name="import_status_same_secret">Même clé que « %1$s » : sans doute le même compte renommé</string>
+    <string name="import_status_weak">Clé très courte : vérifiez-la</string>
+    <plurals name="import_preview_summary">
+        <item quantity="one">Le fichier contient %d compte.</item>
+        <item quantity="other">Le fichier contient %d comptes.</item>
+    </plurals>
+    <plurals name="import_preview_skipped">
+        <item quantity="one">%d entrée est illisible ou en double.</item>
+        <item quantity="other">%d entrées sont illisibles ou en double.</item>
+    </plurals>
+    <plurals name="import_preview_action">
+        <item quantity="one">Importer %d</item>
+        <item quantity="other">Importer %d</item>
+    </plurals>
 </resources>

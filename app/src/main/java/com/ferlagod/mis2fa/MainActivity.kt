@@ -66,6 +66,7 @@ import com.ferlagod.mis2fa.ui.screen.ConfirmDialog
 import com.ferlagod.mis2fa.ui.screen.EditTokenScreen
 import com.ferlagod.mis2fa.ui.screen.HomeActions
 import com.ferlagod.mis2fa.ui.screen.HomeScreen
+import com.ferlagod.mis2fa.ui.screen.ImportPreviewDialog
 import com.ferlagod.mis2fa.ui.screen.OnboardingScreen
 import com.ferlagod.mis2fa.ui.screen.PasswordDialog
 import com.ferlagod.mis2fa.ui.screen.ScanScreen
@@ -518,6 +519,7 @@ private fun AppNavigation(
     val pendingImport by viewModel.pendingEncryptedImport.collectAsStateWithLifecycle()
     val appPasswordEnabled by viewModel.appPasswordEnabled.collectAsStateWithLifecycle()
     val syncRollback by viewModel.syncRollback.collectAsStateWithLifecycle()
+    val importPreview by viewModel.importPreview.collectAsStateWithLifecycle()
     val biometricEnabled by viewModel.biometricEnabled.collectAsStateWithLifecycle()
 
     // Diálogos
@@ -736,6 +738,10 @@ private fun AppNavigation(
     if (appLocked) return
 
     qrToken?.let { TokenQrDialog(it) { qrToken = null } }
+
+    importPreview?.let { preview ->
+        ImportPreviewDialog(preview = preview, onDismiss = viewModel::cancelImport, onImport = viewModel::confirmImport)
+    }
 
     linkToConfirm?.let { link ->
         val summary = remember(link) { LinkSummary.of(link) }
