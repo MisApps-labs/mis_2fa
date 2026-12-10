@@ -336,4 +336,5 @@
     <string name="app_password_confirm_message">Enter your Mis 2FA password.</string>
     <string name="biometric_unlock">Unlock with fingerprint or face</string>
     <string name="biometric_unlock_desc">As well as with the password. It turns itself off if a new fingerprint is added.</string>
+    <string name="sync_rollback_warning">Your Nextcloud server returned an older copy of the vault than the last one this device saw (a restored backup or tampering). Nothing has been lost: it has been repaired with this device’s accounts.</string>
 </resources>

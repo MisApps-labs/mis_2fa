@@ -86,6 +86,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     val settings = appSettings.state
     val syncState: StateFlow<SyncState> = syncManager.state
+    val syncRollback: StateFlow<Boolean> = syncManager.rollbackDetected
+    fun dismissRollbackWarning() = syncManager.dismissRollbackWarning()
     val loadFailed: StateFlow<Boolean> = repository.loadFailed
     /** La bóveda está cifrada con la contraseña de la app y bloqueada. */
     val vaultLocked: StateFlow<Boolean> = repository.locked

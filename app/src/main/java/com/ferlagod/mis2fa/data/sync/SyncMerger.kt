@@ -32,7 +32,7 @@ object SyncMerger {
             val deletedAt = tombstones[id]
             if (deletedAt != null && deletedAt >= winner.updatedAt) null else winner
         }.sortedWith(compareBy<Token> { it.createdAt }.thenBy { it.id })
-        return VaultData(tokens, tombstones)
+        return VaultData(tokens, tombstones, maxOf(a.revision, b.revision))
     }
 
     private fun pick(x: Token?, y: Token?): Token? {

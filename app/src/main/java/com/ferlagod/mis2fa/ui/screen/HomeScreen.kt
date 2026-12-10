@@ -153,7 +153,8 @@ class HomeActions(
     val onEnableAppLock: () -> Unit,
     val onReenterPassword: () -> Unit,
     val onDismissHint: (String) -> Unit,
-    val onFixClock: () -> Unit
+    val onFixClock: () -> Unit,
+    val onDismissRollback: () -> Unit
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -168,7 +169,8 @@ fun HomeScreen(
     loadFailed: Boolean,
     locked: Boolean,
     snackbarHostState: SnackbarHostState,
-    actions: HomeActions
+    actions: HomeActions,
+    rollbackDetected: Boolean = false
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
     val listState = rememberLazyListState()
@@ -275,6 +277,14 @@ fun HomeScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = Modifier.widthIn(max = READABLE_MAX_WIDTH)
                     ) {
+                        if (rollbackDetected) {
+                            HintCard(
+                                text = stringResource(R.string.sync_rollback_warning),
+                                icon = Icons.Rounded.CloudSync,
+                                tint = AccentOrange,
+                                onDismiss = actions.onDismissRollback
+                            )
+                        }
                         Banners(
                             totalCount = totalCount,
                             settings = settings,

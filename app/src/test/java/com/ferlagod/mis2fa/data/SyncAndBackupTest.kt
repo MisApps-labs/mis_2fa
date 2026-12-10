@@ -48,6 +48,15 @@ class SyncAndBackupTest {
     }
 
     @Test
+    fun revisionSurvivesSerializationAndMerge() {
+        val a = VaultData(listOf(token("a", 1)), revision = 7)
+        assertEquals(7, VaultData.parse(a.serialize()).revision)
+        assertEquals(9, SyncMerger.merge(a, VaultData(revision = 9)).revision)
+        // La versión no cuenta como cambio de contenido.
+        assertTrue(SyncMerger.sameContent(a, a.copy(revision = 8)))
+    }
+
+    @Test
     fun missingOnServerNeverDeletes() {
         val local = VaultData(listOf(token("a", 10), token("b", 10)))
         val merged = SyncMerger.merge(local, VaultData())

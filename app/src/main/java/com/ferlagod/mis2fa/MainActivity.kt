@@ -515,6 +515,7 @@ private fun AppNavigation(
     val busy by viewModel.busy.collectAsStateWithLifecycle()
     val pendingImport by viewModel.pendingEncryptedImport.collectAsStateWithLifecycle()
     val appPasswordEnabled by viewModel.appPasswordEnabled.collectAsStateWithLifecycle()
+    val syncRollback by viewModel.syncRollback.collectAsStateWithLifecycle()
     val biometricEnabled by viewModel.biometricEnabled.collectAsStateWithLifecycle()
 
     // Diálogos
@@ -619,8 +620,10 @@ private fun AppNavigation(
                     onEnableAppLock = { onAppLockChange(true) },
                     onReenterPassword = { passwordError = null; showReenterPassword = true },
                     onDismissHint = viewModel::dismissHint,
-                    onFixClock = { viewModel.setTimeCorrection(true) }
-                )
+                    onFixClock = { viewModel.setTimeCorrection(true) },
+                    onDismissRollback = viewModel::dismissRollbackWarning
+                ),
+                rollbackDetected = syncRollback
             )
         }
 

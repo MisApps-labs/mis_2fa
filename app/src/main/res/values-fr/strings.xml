@@ -329,4 +329,5 @@
     <string name="app_password_confirm_message">Saisissez le mot de passe de Mis 2FA.</string>
     <string name="biometric_unlock">Déverrouiller avec empreinte ou visage</string>
     <string name="biometric_unlock_desc">En plus du mot de passe. Se désactive si une nouvelle empreinte est ajoutée.</string>
+    <string name="sync_rollback_warning">Votre serveur Nextcloud a renvoyé une copie du coffre plus ancienne que la dernière vue par cet appareil (sauvegarde restaurée ou manipulation). Rien n’a été perdu : elle a été réparée avec les comptes de cet appareil.</string>
 </resources>

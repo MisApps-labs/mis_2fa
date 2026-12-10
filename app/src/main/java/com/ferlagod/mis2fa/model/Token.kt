@@ -132,7 +132,13 @@ data class Token(
  */
 data class VaultData(
     val tokens: List<Token> = emptyList(),
-    val tombstones: Map<String, Long> = emptyMap()
+    val tombstones: Map<String, Long> = emptyMap(),
+    /**
+     * Número de versión de la bóveda de Nextcloud: crece con cada subida. Va dentro de los datos
+     * cifrados, así que el servidor no puede cambiarlo; sirve para detectar que devuelve una
+     * versión anterior a la última vista (restauración o manipulación).
+     */
+    val revision: Long = 0
 ) {
     val active: List<Token> get() = tokens.filter { !it.isTrashed }
     val trashed: List<Token> get() = tokens.filter { it.isTrashed }
@@ -141,6 +147,7 @@ data class VaultData(
         put("version", 1)
         put("tokens", JSONArray().apply { tokens.forEach { put(it.toJson()) } })
         put("tombstones", JSONObject().apply { tombstones.forEach { (id, at) -> put(id, at) } })
+        put("revision", revision)
     }
 
     fun serialize(): String = toJson().toString()
@@ -154,7 +161,7 @@ data class VaultData(
             val tombstones = buildMap {
                 tomb?.keys()?.forEach { key -> put(key, tomb.getLong(key)) }
             }
-            return VaultData(tokens.distinctBy { it.id }, tombstones)
+            return VaultData(tokens.distinctBy { it.id }, tombstones, json.optLong("revision", 0L).coerceAtLeast(0L))
         }
     }
 }

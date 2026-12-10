@@ -79,6 +79,14 @@ class SyncManager private constructor(context: Context) {
     private val repository = TokenRepository.getInstance(context)
     private val mutex = Mutex()
 
+    private val _rollback = MutableStateFlow(false)
+    /** El servidor devolvió una bóveda más antigua que la última vista (ya reparada). */
+    val rollbackDetected: StateFlow<Boolean> = _rollback.asStateFlow()
+
+    fun dismissRollbackWarning() {
+        _rollback.value = false
+    }
+
     private val _state = MutableStateFlow<SyncState>(initialState())
     val state: StateFlow<SyncState> = _state.asStateFlow()
 
@@ -164,8 +172,10 @@ class SyncManager private constructor(context: Context) {
                 if (remote == null) {
                     // Primera subida, o el fichero desapareció del servidor: se recrea con lo local.
                     val salt = config.salt ?: throw SyncException(SyncError.PASSWORD_CHANGED)
-                    val content = VaultCodec.encode(VaultCodec.FORMAT_SYNC, repository.snapshot(), key, salt, config.iterations)
+                    val revision = maxOf(repository.snapshot().revision, config.lastRevision) + 1
+                    val content = VaultCodec.encode(VaultCodec.FORMAT_SYNC, repository.snapshot().copy(revision = revision), key, salt, config.iterations)
                     client.upload(FILE_NAME, content, ifNoneMatch = true)
+                    secure.setLastRevision(revision)
                     return
                 }
                 val envelope = VaultCodec.parse(String(remote.bytes, Charsets.UTF_8))
@@ -174,10 +184,22 @@ class SyncManager private constructor(context: Context) {
                     throw SyncException(SyncError.PASSWORD_CHANGED)
                 }
                 val remoteData = envelope.decrypt(key)
+                // Versión más antigua que la última vista: el servidor restauró una copia vieja o
+                // alguien la ha sustituido. La fusión por unión no pierde nada; se vuelve a subir
+                // lo de este dispositivo con una versión nueva y se avisa.
+                val rolledBack = remoteData.revision < config.lastRevision
+                if (rolledBack) {
+                    Log.w(TAG, "Bóveda del servidor más antigua (${remoteData.revision} < ${config.lastRevision})")
+                    _rollback.value = true
+                }
                 val local = repository.mergeFromRemote(remoteData)
-                if (!SyncMerger.sameContent(local, remoteData)) {
-                    val content = VaultCodec.encode(VaultCodec.FORMAT_SYNC, local, key, envelope.salt, envelope.iterations)
+                if (rolledBack || !SyncMerger.sameContent(local, remoteData)) {
+                    val revision = maxOf(local.revision, remoteData.revision, config.lastRevision) + 1
+                    val content = VaultCodec.encode(VaultCodec.FORMAT_SYNC, local.copy(revision = revision), key, envelope.salt, envelope.iterations)
                     replace(client, remote, content)
+                    secure.setLastRevision(revision)
+                } else if (remoteData.revision > config.lastRevision) {
+                    secure.setLastRevision(remoteData.revision)
                 }
                 return
             } catch (_: WebDavPreconditionFailedException) {
@@ -207,8 +229,10 @@ class SyncManager private constructor(context: Context) {
                 if (!envelope.verify(key)) throw SyncException(SyncError.PASSWORD_CHANGED)
                 val merged = repository.mergeFromRemote(envelope.decrypt(key))
                 val (newKey, salt, iterations) = VaultCodec.newKey(newPassword)
-                val content = VaultCodec.encode(VaultCodec.FORMAT_SYNC, merged, newKey, salt, iterations)
+                val revision = maxOf(merged.revision, config.lastRevision) + 1
+                val content = VaultCodec.encode(VaultCodec.FORMAT_SYNC, merged.copy(revision = revision), newKey, salt, iterations)
                 replace(client, remote, content)
+                secure.setLastRevision(revision)
                 secure.save(config.credentials, newKey, salt, iterations)
                 secure.setLastSync(System.currentTimeMillis())
                 _state.value = SyncState.Success(System.currentTimeMillis())

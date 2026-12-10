@@ -34,7 +34,9 @@ data class SyncConfig(
     val iterations: Int,
     val lastSync: Long,
     /** La clave está protegida con la contraseña de la app y la app está bloqueada. */
-    val keyLocked: Boolean = false
+    val keyLocked: Boolean = false,
+    /** Versión más alta de la bóveda del servidor vista por este dispositivo. */
+    val lastRevision: Long = 0
 )
 
 /**
@@ -85,6 +87,7 @@ class SecureSettings private constructor(context: Context) {
             credentials = NextcloudCredentials(server, user, pass, json.optString(KEY_USER_ID).takeIf { it.isNotBlank() }),
             key = key,
             keyLocked = key == null && sealed != null && !vaultLock.isUnlocked,
+            lastRevision = json.optLong(KEY_LAST_REVISION, 0L),
             salt = json.optString(KEY_SALT).takeIf { it.isNotBlank() }?.let { CryptoManager.unb64(it) },
             iterations = json.optInt(KEY_ITERATIONS, CryptoManager.DEFAULT_PBKDF2_ITERATIONS),
             lastSync = json.optLong(KEY_LAST_SYNC, 0L)
@@ -139,6 +142,8 @@ class SecureSettings private constructor(context: Context) {
 
     suspend fun setLastSync(time: Long) = edit { put(KEY_LAST_SYNC, time) }
 
+    suspend fun setLastRevision(revision: Long) = edit { put(KEY_LAST_REVISION, revision) }
+
     suspend fun clear() = edit {
         keys().asSequence().toList().forEach { remove(it) }
     }
@@ -155,6 +160,7 @@ class SecureSettings private constructor(context: Context) {
         private const val KEY_SALT = "salt"
         private const val KEY_ITERATIONS = "iterations"
         private const val KEY_LAST_SYNC = "last_sync"
+        private const val KEY_LAST_REVISION = "last_revision"
 
         /** Carpeta de la app dentro de Nextcloud. */
         const val REMOTE_FOLDER = "Mis2FA"
