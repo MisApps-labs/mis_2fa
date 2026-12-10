@@ -524,7 +524,8 @@ private fun AppNavigation(
     var showChangePassword by rememberSaveable { mutableStateOf(false) }
     var pendingExportUri by rememberSaveable { mutableStateOf<Uri?>(null) }
     var passwordError by remember { mutableStateOf<String?>(null) }
-    var linkToConfirm by rememberSaveable { mutableStateOf<String?>(null) }
+    // El enlace lleva la clave secreta: no se guarda en el estado de la actividad.
+    var linkToConfirm by remember { mutableStateOf<String?>(null) }
 
     val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) viewModel.importFromImage(uri) {

@@ -98,7 +98,9 @@ fun EditTokenScreen(
     val isNew = existing == null
     var issuer by rememberSaveable { mutableStateOf(existing?.issuer.orEmpty()) }
     var account by rememberSaveable { mutableStateOf(existing?.account.orEmpty()) }
-    var secret by rememberSaveable { mutableStateOf(existing?.secret.orEmpty()) }
+    // El secreto (y el icono, que puede ocupar decenas de KB) no van al estado guardado de la
+    // actividad: Android lo serializa fuera de la app y lo conserva si el proceso se cierra.
+    var secret by remember { mutableStateOf(existing?.secret.orEmpty()) }
     var type by rememberSaveable { mutableStateOf(existing?.type ?: OtpType.TOTP) }
     var algorithm by rememberSaveable { mutableStateOf(existing?.algorithm ?: OtpAlgorithm.SHA1) }
     var digits by rememberSaveable { mutableStateOf((existing?.digits ?: Token.DEFAULT_DIGITS).toString()) }
@@ -108,7 +110,7 @@ fun EditTokenScreen(
     var showAdvanced by rememberSaveable {
         mutableStateOf(existing != null && (existing.type != OtpType.TOTP || existing.algorithm != OtpAlgorithm.SHA1 || existing.digits != 6 || existing.period != 30))
     }
-    var icon by rememberSaveable { mutableStateOf(existing?.icon) }
+    var icon by remember { mutableStateOf(existing?.icon) }
     var showIconSearch by rememberSaveable { mutableStateOf(false) }
     var triedSave by remember { mutableStateOf(false) }
 
