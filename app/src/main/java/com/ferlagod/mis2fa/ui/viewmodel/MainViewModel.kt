@@ -102,9 +102,24 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         sortTokens(vault.active, s.sortOrder)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, sortTokens(repository.snapshot().active, settings.value.sortOrder))
 
-    val visibleTokens: StateFlow<List<Token>> = combine(activeTokens, _searchQuery) { tokens, query ->
-        if (query.isBlank()) tokens else tokens.filter { TextSearch.matches(query, it.issuer, it.account) }
+    /** Etiqueta por la que se filtra el inicio (null = todas). */
+    private val _tagFilter = MutableStateFlow<String?>(null)
+    val tagFilter: StateFlow<String?> = _tagFilter.asStateFlow()
+
+    /** Todas las etiquetas en uso, por orden alfabético. */
+    val allTags: StateFlow<List<String>> = activeTokens
+        .map { tokens -> tokens.flatMap { it.tags }.distinctBy { it.lowercase() }.sortedBy { TextSearch.fold(it) } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val visibleTokens: StateFlow<List<Token>> = combine(activeTokens, _searchQuery, _tagFilter) { tokens, query, tag ->
+        tokens
+            .filter { t -> tag == null || t.tags.any { it.equals(tag, ignoreCase = true) } }
+            .filter { t -> query.isBlank() || TextSearch.matches(query, t.issuer, t.account, *t.tags.toTypedArray()) }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, activeTokens.value)
+
+    fun setTagFilter(tag: String?) {
+        _tagFilter.value = tag
+    }
 
     val trashedTokens: StateFlow<List<Token>> = repository.vault
         .map { v -> v.trashed.sortedByDescending { it.trashedAt } }
@@ -143,6 +158,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             SortOrder.ACCOUNT -> compareBy<Token>({ TextSearch.fold(it.account.ifBlank { it.displayName }) }, { TextSearch.fold(it.issuer) })
             SortOrder.NEWEST -> compareByDescending { it.createdAt }
             SortOrder.OLDEST -> compareBy { it.createdAt }
+            // Orden manual; las cuentas aún sin colocar van al final, por antigüedad.
+            SortOrder.CUSTOM -> compareBy<Token>({ if (it.position == 0L) Long.MAX_VALUE else it.position }, { it.createdAt })
         }
         return tokens.sortedWith(compareByDescending<Token> { it.pinned }.then(byOrder))
     }
@@ -193,6 +210,22 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val count = trashedTokens.value.size
             repository.emptyTrash()
             emit(UiEvent.Plural(R.plurals.accounts_deleted, count))
+        }
+    }
+
+    /**
+     * Orden manual: sube (-1) o baja (+1) una cuenta un puesto, sin salir de su grupo (fijadas
+     * o no). Si el orden no era manual, pasa a serlo partiendo del orden que se estaba viendo.
+     */
+    fun moveToken(id: String, delta: Int) = viewModelScope.launch {
+        guarded {
+            val list = activeTokens.value.toMutableList()
+            val index = list.indexOfFirst { it.id == id }
+            val target = index + delta
+            if (index < 0 || target !in list.indices || list[target].pinned != list[index].pinned) return@guarded
+            list.add(target, list.removeAt(index))
+            repository.setOrder(list.map { it.id })
+            if (settings.value.sortOrder != SortOrder.CUSTOM) appSettings.setSortOrder(SortOrder.CUSTOM)
         }
     }
 

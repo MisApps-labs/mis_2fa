@@ -521,6 +521,8 @@ private fun AppNavigation(
     val appPasswordEnabled by viewModel.appPasswordEnabled.collectAsStateWithLifecycle()
     val syncRollback by viewModel.syncRollback.collectAsStateWithLifecycle()
     val importPreview by viewModel.importPreview.collectAsStateWithLifecycle()
+    val allTags by viewModel.allTags.collectAsStateWithLifecycle()
+    val tagFilter by viewModel.tagFilter.collectAsStateWithLifecycle()
     val biometricEnabled by viewModel.biometricEnabled.collectAsStateWithLifecycle()
 
     // Diálogos
@@ -629,8 +631,12 @@ private fun AppNavigation(
                     onDismissHint = viewModel::dismissHint,
                     onFixClock = { viewModel.setTimeCorrection(true) },
                     onDismissRollback = viewModel::dismissRollbackWarning,
-                    onSnoozeBackup = viewModel::snoozeBackupReminder
+                    onSnoozeBackup = viewModel::snoozeBackupReminder,
+                    onTagSelected = viewModel::setTagFilter,
+                    onMove = viewModel::moveToken
                 ),
+                tags = allTags,
+                selectedTag = tagFilter,
                 rollbackDetected = syncRollback
             )
         }
@@ -660,7 +666,8 @@ private fun AppNavigation(
                     viewModel.saveToken(token, original = existing) { navController.popBackStack(Routes.HOME, inclusive = false) }
                 },
                 onRevealSecret = requireAuth,
-                onFetchIcon = viewModel::fetchIcon
+                onFetchIcon = viewModel::fetchIcon,
+                knownTags = allTags
             )
         }
 

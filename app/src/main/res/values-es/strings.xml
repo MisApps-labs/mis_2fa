@@ -367,4 +367,11 @@
         <item quantity="one">Tu última copia de seguridad es de hace %d día y tus cuentas solo están en este dispositivo. Exporta una nueva para incluir las últimas cuentas.</item>
         <item quantity="other">Tu última copia de seguridad es de hace %d días y tus cuentas solo están en este dispositivo. Exporta una nueva para incluir las últimas cuentas.</item>
     </plurals>
+    <string name="field_tags">Etiquetas</string>
+    <string name="field_tags_hint">Trabajo, Bancos…</string>
+    <string name="field_tags_help">Sepáralas con comas. En el inicio puedes filtrar por etiqueta.</string>
+    <string name="tags_all">Todas</string>
+    <string name="action_move_up">Subir</string>
+    <string name="action_move_down">Bajar</string>
+    <string name="sort_custom">Manual</string>
 </resources>

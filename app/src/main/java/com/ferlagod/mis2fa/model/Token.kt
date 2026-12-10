@@ -58,6 +58,10 @@ data class Token(
     val pinned: Boolean = false,
     /** Icono del servicio (PNG en Base64) descargado de su web a petición del usuario; null = inicial. */
     val icon: String? = null,
+    /** Etiquetas para agrupar y filtrar ("Trabajo", "Bancos"…). */
+    val tags: List<String> = emptyList(),
+    /** Posición en el orden manual (0 = sin colocar: va por fecha de creación). */
+    val position: Long = 0L,
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = createdAt,
     val trashedAt: Long? = null
@@ -82,6 +86,8 @@ data class Token(
         put("counter", counter)
         put("pinned", pinned)
         if (icon != null) put("icon", icon)
+        if (tags.isNotEmpty()) put("tags", JSONArray(tags))
+        if (position != 0L) put("position", position)
         put("createdAt", createdAt)
         put("updatedAt", updatedAt)
         if (trashedAt != null) put("trashedAt", trashedAt)
@@ -104,6 +110,10 @@ data class Token(
             val bytes = Base32.decodeOrNull(secret) ?: return false
             return bytes.isNotEmpty() && bytes.size * 8 < MIN_SECRET_BITS
         }
+
+        /** Etiquetas sin espacios sobrantes, vacías ni repetidas (sin distinguir mayúsculas), como mucho 20. */
+        fun normalizeTags(tags: List<String>): List<String> =
+            tags.map { it.trim().take(40) }.filter { it.isNotEmpty() }.distinctBy { it.lowercase() }.take(20)
 
         /** Tamaño máximo (en Base64) de un icono guardado. */
         const val MAX_ICON_CHARS = 64 * 1024
@@ -130,6 +140,8 @@ data class Token(
                 pinned = json.optBoolean("pinned", false),
                 // Un icono desmesurado se descarta: no hace falta para generar códigos.
                 icon = json.optString("icon").takeIf { it.isNotEmpty() && it.length <= MAX_ICON_CHARS },
+                tags = json.optJSONArray("tags")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty().let(::normalizeTags),
+                position = json.optLong("position", 0L),
                 createdAt = json.optLong("createdAt", 0L),
                 updatedAt = json.optLong("updatedAt", 0L),
                 trashedAt = if (json.has("trashedAt") && !json.isNull("trashedAt")) json.getLong("trashedAt") else null

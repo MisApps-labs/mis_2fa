@@ -125,6 +125,15 @@ class TokenRepository private constructor(context: Context) {
     /** Pone los iconos descargados (id → icono) de una vez, para guardar y sincronizar una sola vez. */
     suspend fun setIcons(icons: Map<String, String>) = modify(icons.keys) { it.copy(icon = icons[it.id]) }
 
+    /**
+     * Orden manual: coloca las cuentas en el orden de [orderedIds] (las demás no cambian).
+     * Solo se modifican las que cambian de posición, para no sincronizar cambios de más.
+     */
+    suspend fun setOrder(orderedIds: List<String>) {
+        val positions = orderedIds.withIndex().associate { (i, id) -> id to (i + 1L) * 1024 }
+        modify(positions.filter { (id, pos) -> find(id)?.position != pos }.keys) { it.copy(position = positions.getValue(it.id)) }
+    }
+
     suspend fun setPinned(id: String, pinned: Boolean) = modify(listOf(id)) { it.copy(pinned = pinned) }
 
     suspend fun trash(ids: Collection<String>) = modify(ids) { it.copy(trashedAt = TrustedClock.serverTime()) }
@@ -223,7 +232,8 @@ class TokenRepository private constructor(context: Context) {
                 period = pick { it.period },
                 counter = pick { it.counter },
                 icon = pick { it.icon },
-                pinned = pick { it.pinned }
+                pinned = pick { it.pinned },
+                tags = pick { it.tags }
             )
         }
 

@@ -57,4 +57,14 @@ class TokenJsonTest {
         org.junit.Assert.assertFalse(Token.isWeakSecret("JBSWY3DPEHPK3PXP")) // 80 bits
         org.junit.Assert.assertFalse(Token.isWeakSecret("no-es-base32!"))
     }
+
+    @Test
+    fun tagsAndPositionRoundTrip() {
+        val t = Token(secret = "JBSWY3DPEHPK3PXP", tags = listOf(" Trabajo ", "trabajo", "Bancos", ""), position = 2048)
+        val back = Token.fromJson(Token(secret = t.secret, tags = Token.normalizeTags(t.tags), position = 2048).toJson())
+        org.junit.Assert.assertEquals(listOf("Trabajo", "Bancos"), back.tags)
+        org.junit.Assert.assertEquals(2048L, back.position)
+        // Sin etiquetas ni posición no se escribe nada nuevo en el JSON.
+        org.junit.Assert.assertFalse(Token(secret = t.secret).toJson().has("tags"))
+    }
 }

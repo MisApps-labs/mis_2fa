@@ -54,6 +54,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material3.AssistChip
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -95,7 +99,8 @@ fun EditTokenScreen(
     onBack: () -> Unit,
     onSave: (Token) -> Unit,
     onRevealSecret: (onGranted: () -> Unit) -> Unit,
-    onFetchIcon: suspend (domain: String) -> String?
+    onFetchIcon: suspend (domain: String) -> String?,
+    knownTags: List<String> = emptyList()
 ) {
     val isNew = existing == null
     var issuer by rememberSaveable { mutableStateOf(existing?.issuer.orEmpty()) }
@@ -113,6 +118,8 @@ fun EditTokenScreen(
         mutableStateOf(existing != null && (existing.type != OtpType.TOTP || existing.algorithm != OtpAlgorithm.SHA1 || existing.digits != 6 || existing.period != 30))
     }
     var icon by remember { mutableStateOf(existing?.icon) }
+    var tagsText by rememberSaveable { mutableStateOf(existing?.tags.orEmpty().joinToString(", ")) }
+    val currentTags = Token.normalizeTags(tagsText.split(','))
     var showIconSearch by rememberSaveable { mutableStateOf(false) }
     var triedSave by remember { mutableStateOf(false) }
 
@@ -140,7 +147,8 @@ fun EditTokenScreen(
             digits = if (type == OtpType.STEAM) Token.STEAM_DIGITS else digitsValue ?: Token.DEFAULT_DIGITS,
             period = periodValue?.takeIf { type == OtpType.TOTP } ?: Token.DEFAULT_PERIOD,
             counter = counterValue ?: 0L,
-            icon = icon
+            icon = icon,
+            tags = currentTags
         )
     }
 
@@ -273,6 +281,34 @@ fun EditTokenScreen(
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()
             )
+
+            // --- Etiquetas ---
+            OutlinedTextField(
+                value = tagsText,
+                onValueChange = { tagsText = it },
+                label = { Text(stringResource(R.string.field_tags)) },
+                placeholder = { Text(stringResource(R.string.field_tags_hint)) },
+                supportingText = { Text(stringResource(R.string.field_tags_help)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            )
+            val suggestions = knownTags.filter { tag -> currentTags.none { it.equals(tag, ignoreCase = true) } }
+            if (suggestions.isNotEmpty()) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.horizontalScroll(rememberScrollState())
+                ) {
+                    suggestions.forEach { tag ->
+                        AssistChip(
+                            onClick = { tagsText = (currentTags + tag).joinToString(", ") },
+                            label = { Text(tag) },
+                            leadingIcon = { Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                        )
+                    }
+                }
+            }
 
             // --- Opciones avanzadas ---
             TextButton(onClick = { showAdvanced = !showAdvanced }) {

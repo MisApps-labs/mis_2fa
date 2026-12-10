@@ -355,4 +355,11 @@
         <item quantity="one">Votre dernière sauvegarde date de %d jour et vos comptes ne sont que sur cet appareil. Exportez-en une nouvelle pour inclure les derniers comptes.</item>
         <item quantity="other">Votre dernière sauvegarde date de %d jours et vos comptes ne sont que sur cet appareil. Exportez-en une nouvelle pour inclure les derniers comptes.</item>
     </plurals>
+    <string name="field_tags">Étiquettes</string>
+    <string name="field_tags_hint">Travail, Banques…</string>
+    <string name="field_tags_help">Séparez-les par des virgules. Vous pouvez filtrer par étiquette sur l’accueil.</string>
+    <string name="tags_all">Tous</string>
+    <string name="action_move_up">Monter</string>
+    <string name="action_move_down">Descendre</string>
+    <string name="sort_custom">Manuel</string>
 </resources>

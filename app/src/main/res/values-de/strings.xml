@@ -347,4 +347,11 @@
         <item quantity="one">Deine letzte Sicherung ist %d Tag alt und deine Konten sind nur auf diesem Gerät. Exportiere eine neue, um die neuesten Konten einzuschließen.</item>
         <item quantity="other">Deine letzte Sicherung ist %d Tage alt und deine Konten sind nur auf diesem Gerät. Exportiere eine neue, um die neuesten Konten einzuschließen.</item>
     </plurals>
+    <string name="field_tags">Tags</string>
+    <string name="field_tags_hint">Arbeit, Banken…</string>
+    <string name="field_tags_help">Mit Kommas trennen. Auf dem Startbildschirm kannst du nach Tag filtern.</string>
+    <string name="tags_all">Alle</string>
+    <string name="action_move_up">Nach oben</string>
+    <string name="action_move_down">Nach unten</string>
+    <string name="sort_custom">Manuell</string>
 </resources>

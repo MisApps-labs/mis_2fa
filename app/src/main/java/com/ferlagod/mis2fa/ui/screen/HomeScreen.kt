@@ -84,6 +84,12 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
+import com.ferlagod.mis2fa.data.local.SortOrder
+import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
@@ -156,7 +162,10 @@ class HomeActions(
     val onDismissHint: (String) -> Unit,
     val onFixClock: () -> Unit,
     val onDismissRollback: () -> Unit,
-    val onSnoozeBackup: () -> Unit
+    val onSnoozeBackup: () -> Unit,
+    val onTagSelected: (String?) -> Unit,
+    /** Orden manual: mueve una cuenta (-1 arriba, +1 abajo). */
+    val onMove: (id: String, delta: Int) -> Unit
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -172,7 +181,9 @@ fun HomeScreen(
     locked: Boolean,
     snackbarHostState: SnackbarHostState,
     actions: HomeActions,
-    rollbackDetected: Boolean = false
+    rollbackDetected: Boolean = false,
+    tags: List<String> = emptyList(),
+    selectedTag: String? = null
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
     val listState = rememberLazyListState()
@@ -296,9 +307,10 @@ fun HomeScreen(
                             actions = actions
                         )
                         if (totalCount > 3) SearchField(searchQuery, actions.onSearchQueryChange)
+                        if (tags.isNotEmpty()) TagFilterRow(tags, selectedTag, actions.onTagSelected)
                     }
                 }
-                if (tokens.isEmpty() && searchQuery.isNotBlank()) {
+                if (tokens.isEmpty() && (searchQuery.isNotBlank() || selectedTag != null)) {
                     item(key = "no_results") {
                         EmptyState(
                             icon = Icons.Rounded.SearchOff,
@@ -351,6 +363,7 @@ fun HomeScreen(
             onTogglePin = { menuTokenId = null; actions.onTogglePin(menuToken.id) },
             onEdit = { menuTokenId = null; actions.onEdit(menuToken.id) },
             onShowQr = { menuTokenId = null; actions.onShowQr(menuToken) },
+            onMove = if (settings.sortOrder == SortOrder.CUSTOM) { delta -> actions.onMove(menuToken.id, delta) } else null,
             onTrash = { menuTokenId = null; actions.onTrash(menuToken.id) }
         )
     } else if (menuTokenId != null) {
@@ -466,6 +479,26 @@ private fun Banners(
             icon = Icons.Rounded.TouchApp,
             onDismiss = { actions.onDismissHint(Hints.GESTURES) }
         )
+    }
+}
+
+/** Filtro por etiqueta: "Todas" y una pastilla por etiqueta. */
+@Composable
+private fun TagFilterRow(tags: List<String>, selected: String?, onSelect: (String?) -> Unit) {
+    // Si la etiqueta elegida ya no existe (se quitó de todas las cuentas), se vuelve a "Todas".
+    LaunchedEffect(tags, selected) { if (selected != null && tags.none { it.equals(selected, ignoreCase = true) }) onSelect(null) }
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+    ) {
+        FilterChip(selected = selected == null, onClick = { onSelect(null) }, label = { Text(stringResource(R.string.tags_all)) })
+        tags.forEach { tag ->
+            FilterChip(
+                selected = selected.equals(tag, ignoreCase = true),
+                onClick = { onSelect(if (selected.equals(tag, ignoreCase = true)) null else tag) },
+                label = { Text(tag) }
+            )
+        }
     }
 }
 
@@ -742,6 +775,7 @@ private fun TokenActionsSheet(
     onTogglePin: () -> Unit,
     onEdit: () -> Unit,
     onShowQr: () -> Unit,
+    onMove: ((Int) -> Unit)?,
     onTrash: () -> Unit
 ) {
     val key = remember(token.secret) { Base32.decodeOrNull(token.secret)?.takeIf { it.isNotEmpty() } }
@@ -773,6 +807,11 @@ private fun TokenActionsSheet(
                 onTogglePin
             )
             SheetItem(Icons.Rounded.Edit, stringResource(R.string.action_edit), null, onEdit)
+            if (onMove != null) {
+                // El menú sigue abierto para poder mover varias posiciones seguidas.
+                SheetItem(Icons.Rounded.ArrowUpward, stringResource(R.string.action_move_up), null, { onMove(-1) })
+                SheetItem(Icons.Rounded.ArrowDownward, stringResource(R.string.action_move_down), null, { onMove(1) })
+            }
             SheetItem(Icons.Rounded.QrCode2, stringResource(R.string.action_show_qr), stringResource(R.string.action_show_qr_desc), onShowQr)
             SheetItem(Icons.Rounded.Delete, stringResource(R.string.action_trash), null, onTrash, danger = true)
         }

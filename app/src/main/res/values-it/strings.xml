@@ -355,4 +355,11 @@
         <item quantity="one">Il tuo ultimo backup risale a %d giorno fa e i tuoi account sono solo su questo dispositivo. Esportane uno nuovo per includere gli ultimi account.</item>
         <item quantity="other">Il tuo ultimo backup risale a %d giorni fa e i tuoi account sono solo su questo dispositivo. Esportane uno nuovo per includere gli ultimi account.</item>
     </plurals>
+    <string name="field_tags">Etichette</string>
+    <string name="field_tags_hint">Lavoro, Banche…</string>
+    <string name="field_tags_help">Separale con virgole. Nella schermata iniziale puoi filtrare per etichetta.</string>
+    <string name="tags_all">Tutti</string>
+    <string name="action_move_up">Sposta su</string>
+    <string name="action_move_down">Sposta giù</string>
+    <string name="sort_custom">Manuale</string>
 </resources>

@@ -559,6 +559,7 @@ private fun sortLabel(order: SortOrder): String = stringResource(
         SortOrder.ACCOUNT -> R.string.sort_account
         SortOrder.NEWEST -> R.string.sort_newest
         SortOrder.OLDEST -> R.string.sort_oldest
+        SortOrder.CUSTOM -> R.string.sort_custom
     }
 )
 

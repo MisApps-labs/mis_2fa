@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.asStateFlow
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
 /** Orden de las cuentas (las fijadas siempre van primero). */
-enum class SortOrder { ISSUER, ACCOUNT, NEWEST, OLDEST }
+enum class SortOrder { ISSUER, ACCOUNT, NEWEST, OLDEST, CUSTOM }
 
 /** Cómo se bloquea la app. */
 enum class LockMode {

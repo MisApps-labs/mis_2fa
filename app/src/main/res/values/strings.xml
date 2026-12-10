@@ -363,4 +363,11 @@
         <item quantity="one">Your last backup is %d day old and your accounts are only on this device. Export a new one to include the latest accounts.</item>
         <item quantity="other">Your last backup is %d days old and your accounts are only on this device. Export a new one to include the latest accounts.</item>
     </plurals>
+    <string name="field_tags">Tags</string>
+    <string name="field_tags_hint">Work, Banks…</string>
+    <string name="field_tags_help">Separate them with commas. You can filter by tag on the home screen.</string>
+    <string name="tags_all">All</string>
+    <string name="action_move_up">Move up</string>
+    <string name="action_move_down">Move down</string>
+    <string name="sort_custom">Manual</string>
 </resources>
