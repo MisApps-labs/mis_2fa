@@ -71,7 +71,7 @@ sealed interface ScanOutcome {
     data class Added(val name: String) : ScanOutcome
     data class Duplicate(val name: String) : ScanOutcome
     /** Un QR de un lote de Google Authenticator (index empieza en 0). */
-    data class Batch(val result: AddResult, val index: Int, val size: Int, val id: Long = 0) : ScanOutcome
+    data class Batch(val result: AddResult, val index: Int, val size: Int, val id: Long = 0, val skipped: Int = 0) : ScanOutcome
     data object NotOtp : ScanOutcome
 }
 
@@ -262,7 +262,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
                 GoogleMigration.isMigration(trimmed) -> {
                     val batch = GoogleMigration.parse(trimmed)
-                    ScanOutcome.Batch(repository.add(batch.tokens), batch.index, batch.size, batch.id)
+                    ScanOutcome.Batch(repository.add(batch.tokens), batch.index, batch.size, batch.id, batch.skipped)
                 }
                 else -> ScanOutcome.NotOtp
             }
@@ -282,7 +282,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         when (outcome) {
             is ScanOutcome.Added -> emit(UiEvent.Text(R.string.account_added, listOf(outcome.name)))
             is ScanOutcome.Duplicate -> emit(UiEvent.Text(R.string.account_duplicate, listOf(outcome.name)))
-            is ScanOutcome.Batch -> reportAdd(outcome.result)
+            is ScanOutcome.Batch -> reportAdd(outcome.result, outcome.skipped)
             ScanOutcome.NotOtp -> emit(UiEvent.Text(R.string.scan_not_otp))
         }
     }

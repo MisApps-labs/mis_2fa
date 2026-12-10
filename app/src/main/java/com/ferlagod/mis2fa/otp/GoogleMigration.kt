@@ -26,6 +26,7 @@ import java.util.Base64
 object GoogleMigration {
 
     const val SCHEME = "otpauth-migration://"
+    private const val ALGORITHM_MD5 = 4
 
     fun isMigration(text: String) = text.trim().startsWith(SCHEME, ignoreCase = true)
 
@@ -33,7 +34,7 @@ object GoogleMigration {
      * Resultado: las cuentas y, si la exportación tiene varios QR, cuál es este (1 de N).
      * [id] identifica la exportación: los QR de dos exportaciones distintas no se mezclan.
      */
-    data class Batch(val tokens: List<Token>, val index: Int, val size: Int, val id: Long = 0)
+    data class Batch(val tokens: List<Token>, val index: Int, val size: Int, val id: Long = 0, val skipped: Int = 0)
 
     fun parse(uri: String): Batch {
         val text = uri.trim()
@@ -56,17 +57,18 @@ object GoogleMigration {
         var batchSize = 1
         var batchIndex = 0
         var batchId = 0L
+        var skipped = 0
         while (reader.hasMore()) {
             val (field, wire) = reader.readTag()
             when {
-                field == 1 && wire == 2 -> parseOtp(reader.readBytes())?.let(tokens::add)
+                field == 1 && wire == 2 -> parseOtp(reader.readBytes())?.let(tokens::add) ?: skipped++
                 field == 3 && wire == 0 -> batchSize = reader.readVarint().toInt()
                 field == 4 && wire == 0 -> batchIndex = reader.readVarint().toInt()
                 field == 5 && wire == 0 -> batchId = reader.readVarint()
                 else -> reader.skip(wire)
             }
         }
-        return Batch(tokens, batchIndex, batchSize.coerceAtLeast(1), batchId)
+        return Batch(tokens, batchIndex, batchSize.coerceAtLeast(1), batchId, skipped)
     }
 
     private fun parseOtp(bytes: ByteArray): Token? {
@@ -92,6 +94,9 @@ object GoogleMigration {
             }
         }
         if (secret.isEmpty()) return null
+        // MD5 (4) no lo admite casi ningún servicio ni esta app: mejor omitirla y avisar que
+        // generar códigos que nunca funcionarían.
+        if (algorithm == ALGORITHM_MD5) return null
         // El nombre suele venir como "Emisor:cuenta".
         var account = name
         if (issuer.isNotBlank() && name.startsWith("$issuer:")) account = name.removePrefix("$issuer:")

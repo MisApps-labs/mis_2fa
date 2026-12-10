@@ -104,6 +104,23 @@ class UriParsingTest {
     }
 
     @Test
+    fun md5MigrationAccountsAreSkippedAndSteamPeriodIsFixed() {
+        val md5 = ByteArrayOutputStream().apply {
+            field(this, 1, "12345678901234567890".toByteArray())
+            field(this, 2, "old".toByteArray())
+            intField(this, 4, 4)
+        }.toByteArray()
+        val payload = ByteArrayOutputStream().apply { field(this, 1, md5) }.toByteArray()
+        val uri = "otpauth-migration://offline?data=" + URLEncoder.encode(Base64.getEncoder().encodeToString(payload), "UTF-8")
+        val batch = GoogleMigration.parse(uri)
+        assertEquals(0, batch.tokens.size)
+        assertEquals(1, batch.skipped)
+
+        val steam = OtpAuthUri.parse("otpauth://steam/Steam:me?secret=JBSWY3DPEHPK3PXP&period=60")
+        assertEquals(30, steam.period)
+    }
+
+    @Test
     fun parsesGoogleMigration() {
         val otp1 = ByteArrayOutputStream().apply {
             field(this, 1, "12345678901234567890".toByteArray())

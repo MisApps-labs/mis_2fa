@@ -68,7 +68,7 @@ object OtpAuthUri {
         if (type != OtpType.STEAM && digits !in Token.DIGITS_RANGE) throw InvalidOtpUriException("Número de dígitos no válido")
 
         val period = params["period"]?.toIntOrNull() ?: Token.DEFAULT_PERIOD
-        if (period !in Token.PERIOD_RANGE) throw InvalidOtpUriException("Periodo no válido")
+        if (type == OtpType.TOTP && period !in Token.PERIOD_RANGE) throw InvalidOtpUriException("Periodo no válido")
 
         // El contador es obligatorio en HOTP según la especificación, pero muchos servicios lo omiten.
         val counter = params["counter"]?.toLongOrNull()?.coerceAtLeast(0L) ?: 0L
@@ -80,7 +80,8 @@ object OtpAuthUri {
             type = type,
             algorithm = if (type == OtpType.STEAM) OtpAlgorithm.SHA1 else OtpAlgorithm.fromName(params["algorithm"]),
             digits = digits,
-            period = if (type == OtpType.HOTP) Token.DEFAULT_PERIOD else period,
+            // Steam Guard siempre usa 30 s, diga lo que diga el enlace.
+            period = if (type == OtpType.TOTP) period else Token.DEFAULT_PERIOD,
             counter = counter
         )
     }

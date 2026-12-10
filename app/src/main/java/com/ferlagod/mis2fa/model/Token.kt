@@ -125,7 +125,7 @@ data class Token(
                 algorithm = if (type == OtpType.STEAM) OtpAlgorithm.SHA1 else OtpAlgorithm.fromName(json.optString("algorithm")),
                 digits = if (type == OtpType.STEAM) STEAM_DIGITS
                 else json.optInt("digits", DEFAULT_DIGITS).coerceIn(DIGITS_RANGE),
-                period = json.optInt("period", DEFAULT_PERIOD).coerceIn(PERIOD_RANGE),
+                period = if (type == OtpType.STEAM) DEFAULT_PERIOD else json.optInt("period", DEFAULT_PERIOD).coerceIn(PERIOD_RANGE),
                 counter = json.optLong("counter", 0L).coerceAtLeast(0L),
                 pinned = json.optBoolean("pinned", false),
                 // Un icono desmesurado se descarta: no hace falta para generar códigos.

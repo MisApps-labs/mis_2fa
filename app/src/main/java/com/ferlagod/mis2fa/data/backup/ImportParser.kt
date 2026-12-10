@@ -66,7 +66,9 @@ object ImportParser {
             when {
                 OtpAuthUri.isOtpAuth(line) -> OtpAuthUri.parseOrNull(line)?.let(tokens::add) ?: skipped++
                 GoogleMigration.isMigration(line) -> try {
-                    tokens += GoogleMigration.parse(line).tokens
+                    val batch = GoogleMigration.parse(line)
+                    tokens += batch.tokens
+                    skipped += batch.skipped
                 } catch (_: IllegalArgumentException) {
                     skipped++
                 }
@@ -161,7 +163,7 @@ object ImportParser {
             type = type,
             algorithm = if (type == OtpType.STEAM) OtpAlgorithm.SHA1 else OtpAlgorithm.fromName(algorithm),
             digits = if (type == OtpType.STEAM) Token.STEAM_DIGITS else digits.coerceIn(Token.DIGITS_RANGE),
-            period = period.coerceIn(Token.PERIOD_RANGE),
+            period = if (type == OtpType.STEAM) Token.DEFAULT_PERIOD else period.coerceIn(Token.PERIOD_RANGE),
             counter = counter.coerceAtLeast(0L)
         )
     }
