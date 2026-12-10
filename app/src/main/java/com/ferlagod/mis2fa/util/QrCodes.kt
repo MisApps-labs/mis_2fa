@@ -9,7 +9,7 @@ import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.Build
-import android.provider.MediaStore
+import android.graphics.BitmapFactory
 import androidx.core.graphics.scale
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.BinaryBitmap
@@ -73,8 +73,13 @@ object QrCodes {
                 if (max > 2048) decoder.setTargetSampleSize(max / 2048 + 1)
             }
         } else {
-            @Suppress("DEPRECATION")
-            MediaStore.Images.Media.getBitmap(context.contentResolver, uri)
+            // Android 8: se lee primero el tamaño y se reduce al decodificar, como en 9+, para no
+            // quedarse sin memoria con una foto de 50 megapíxeles.
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+            val max = maxOf(bounds.outWidth, bounds.outHeight)
+            val options = BitmapFactory.Options().apply { if (max > 2048) inSampleSize = max / 2048 + 1 }
+            context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
         }
     } catch (_: Exception) {
         null
