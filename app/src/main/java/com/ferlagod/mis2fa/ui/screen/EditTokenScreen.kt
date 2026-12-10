@@ -73,6 +73,7 @@ import com.ferlagod.mis2fa.model.OtpAlgorithm
 import com.ferlagod.mis2fa.model.OtpType
 import com.ferlagod.mis2fa.model.Token
 import com.ferlagod.mis2fa.otp.Base32
+import com.ferlagod.mis2fa.util.ForceSecureScreen
 import com.ferlagod.mis2fa.otp.OtpGenerator
 import com.ferlagod.mis2fa.ui.components.READABLE_MAX_WIDTH
 import com.ferlagod.mis2fa.ui.components.TokenAvatar
@@ -113,6 +114,9 @@ fun EditTokenScreen(
     var icon by remember { mutableStateOf(existing?.icon) }
     var showIconSearch by rememberSaveable { mutableStateOf(false) }
     var triedSave by remember { mutableStateOf(false) }
+
+    // Clave visible (de una cuenta existente o recién escrita): la pantalla no se puede capturar.
+    if (secretVisible && secret.isNotEmpty()) ForceSecureScreen()
 
     val secretValid = Base32.isValid(secret)
     val digitsValue = digits.toIntOrNull()

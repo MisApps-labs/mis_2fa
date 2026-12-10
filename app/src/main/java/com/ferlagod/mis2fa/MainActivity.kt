@@ -81,6 +81,7 @@ import com.ferlagod.mis2fa.ui.viewmodel.UiEvent
 import com.ferlagod.mis2fa.util.AppLanguage
 import com.ferlagod.mis2fa.util.AppLock
 import com.ferlagod.mis2fa.util.LanguageManager
+import com.ferlagod.mis2fa.util.ScreenSecurity
 import com.ferlagod.mis2fa.util.SecureClipboard
 import kotlinx.coroutines.launch
 
@@ -158,7 +159,8 @@ class MainActivity : ComponentActivity() {
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
             }
-            LaunchedEffect(settings.blockScreenshots, settings.appLock, passwordEnabled) { applyScreenPrivacy() }
+            val forcedSecure by ScreenSecurity.forced
+            LaunchedEffect(settings.blockScreenshots, settings.appLock, passwordEnabled, forcedSecure) { applyScreenPrivacy() }
             // La bóveda cerrada siempre se tapa (p. ej. si se cerró en segundo plano).
             LaunchedEffect(vaultLocked) { if (vaultLocked) appLocked = true }
 
@@ -451,7 +453,7 @@ class MainActivity : ComponentActivity() {
      * apps aunque la app esté bloqueada.
      */
     private fun applyScreenPrivacy() {
-        val block = viewModel.settings.value.blockScreenshots
+        val block = viewModel.settings.value.blockScreenshots || ScreenSecurity.forced.intValue > 0
         setSecureFlag(block)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) setRecentsScreenshotEnabled(!block && !lockEnabled())
     }

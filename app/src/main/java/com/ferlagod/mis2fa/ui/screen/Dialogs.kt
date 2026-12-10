@@ -41,7 +41,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
+import androidx.compose.ui.window.SecureFlagPolicy
 import com.ferlagod.mis2fa.R
 import com.ferlagod.mis2fa.model.Token
 import com.ferlagod.mis2fa.otp.OtpAuthUri
@@ -180,6 +182,8 @@ fun TokenQrDialog(token: Token, onDismiss: () -> Unit) {
     val bitmap = remember(token) { QrCodes.encode(OtpAuthUri.build(token), 720).asImageBitmap() }
     AlertDialog(
         onDismissRequest = onDismiss,
+        // El QR contiene la clave secreta: nunca se puede capturar, aunque se permitan capturas.
+        properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
         title = { Text(token.displayName, fontWeight = FontWeight.Bold) },
         text = {
             // Brillo al máximo para que la otra cámara lo lea bien.
