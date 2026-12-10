@@ -4,7 +4,7 @@
   Copyright (C) 2026 ferlagod
   Mis 2FA — https://github.com/MisApps-labs/mis_2fa
 -->
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="cancel">Annuler</string>
     <string name="close">Fermer</string>
     <string name="save">Enregistrer</string>
@@ -323,7 +323,8 @@
     <string name="biometric_unlock_desc">En plus du mot de passe. Se désactive si une nouvelle empreinte est ajoutée.</string>
     <string name="sync_rollback_warning">Votre serveur Nextcloud a renvoyé une copie du coffre plus ancienne que la dernière vue par cet appareil (sauvegarde restaurée ou manipulation). Rien n’a été perdu : elle a été réparée avec les comptes de cet appareil.</string>
     <string name="warning_secret_short">Cette clé est très courte (moins de 80 bits). Vérifiez que vous l’avez copiée en entier.</string>
-    <plurals name="icons_fetch_domains">
+    <!-- Nunca se muestra con 0 dominios: "one" solo se usa con 1. -->
+    <plurals name="icons_fetch_domains" tools:ignore="ImpliedQuantity">
         <item quantity="one">L’icône sera demandée à ce site (deviné à partir du nom du service). Il verra votre adresse IP ; rien sur vos comptes n’est envoyé. Vérifiez qu’il appartient au service :</item>
         <item quantity="other">Les icônes seront demandées à ces %d sites (devinés à partir du nom des services). Chacun verra votre adresse IP ; rien sur vos comptes n’est envoyé. Vérifiez qu’ils appartiennent à vos services :</item>
     </plurals>
