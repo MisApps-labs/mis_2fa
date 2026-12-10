@@ -64,6 +64,24 @@ object SyncMerger {
         return if (kept.size == vault.tombstones.size) vault else vault.copy(tombstones = kept)
     }
 
+    /** Una fecha más allá de "ahora + esto" solo puede venir de un reloj mal puesto. */
+    const val MAX_FUTURE_MS = 60L * 60 * 1000
+
+    /**
+     * Sustituye por [now] las fechas posteriores a [limit] (cuentas y lápidas). Todos los
+     * dispositivos acaban con fechas razonables y la fusión vuelve a decidir por la edición real
+     * más reciente.
+     */
+    fun clampFuture(vault: VaultData, limit: Long, now: Long): VaultData {
+        fun Long.fix() = if (this > limit) now else this
+        val tokens = vault.tokens.map { t ->
+            if (t.updatedAt <= limit && t.createdAt <= limit && (t.trashedAt ?: 0) <= limit) t
+            else t.copy(updatedAt = t.updatedAt.fix(), createdAt = t.createdAt.fix(), trashedAt = t.trashedAt?.fix())
+        }
+        val tombstones = vault.tombstones.mapValues { (_, at) -> at.fix() }
+        return if (tokens == vault.tokens && tombstones == vault.tombstones) vault else vault.copy(tokens = tokens, tombstones = tombstones)
+    }
+
     /** Mismo contenido aunque el orden de la lista sea distinto. */
     fun sameContent(x: VaultData, y: VaultData): Boolean =
         x.tombstones == y.tombstones && x.tokens.size == y.tokens.size && x.tokens.toSet() == y.tokens.toSet()

@@ -13,6 +13,7 @@ import com.ferlagod.mis2fa.model.Token
 import com.ferlagod.mis2fa.model.VaultData
 import com.ferlagod.mis2fa.security.VaultLock
 import com.ferlagod.mis2fa.security.VaultLockedException
+import com.ferlagod.mis2fa.util.TrustedClock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -72,8 +73,12 @@ class TokenRepository private constructor(context: Context) {
 
     fun find(id: String): Token? = _vault.value.tokens.firstOrNull { it.id == id }
 
-    /** Momento de modificación estrictamente posterior al anterior, aunque el reloj vaya hacia atrás. */
-    private fun stamp(previous: Long) = stamp(System.currentTimeMillis(), previous)
+    /**
+     * Momento de modificación estrictamente posterior al anterior, aunque el reloj vaya hacia atrás.
+     * Se usa la hora del servidor si se conoce ([TrustedClock]): así un móvil con la fecha mal
+     * puesta no gana (ni pierde) todos los conflictos de sincronización.
+     */
+    private fun stamp(previous: Long) = stamp(TrustedClock.serverTime(), previous)
 
     private suspend fun mutate(notify: Boolean = true, block: (VaultData) -> VaultData): VaultData = mutex.withLock {
         check(!_loadFailed.value) { "La bóveda local no se puede leer" }
@@ -93,7 +98,7 @@ class TokenRepository private constructor(context: Context) {
         var result = AddResult(0, 0)
         if (tokens.size > 1) withContext(Dispatchers.IO) { store.snapshotNow() }
         mutate { current ->
-            val (next, r) = addTokens(current, tokens, System.currentTimeMillis())
+            val (next, r) = addTokens(current, tokens, TrustedClock.serverTime())
             result = r
             next
         }
@@ -113,7 +118,7 @@ class TokenRepository private constructor(context: Context) {
 
     suspend fun setPinned(id: String, pinned: Boolean) = modify(listOf(id)) { it.copy(pinned = pinned) }
 
-    suspend fun trash(ids: Collection<String>) = modify(ids) { it.copy(trashedAt = System.currentTimeMillis()) }
+    suspend fun trash(ids: Collection<String>) = modify(ids) { it.copy(trashedAt = TrustedClock.serverTime()) }
 
     suspend fun restore(ids: Collection<String>) = modify(ids) { it.copy(trashedAt = null) }
 
@@ -124,7 +129,7 @@ class TokenRepository private constructor(context: Context) {
 
     /** Borra definitivamente (solo desde la papelera) y deja una lápida para el resto de dispositivos. */
     suspend fun deletePermanently(ids: Collection<String>) = mutate { current ->
-        val now = System.currentTimeMillis()
+        val now = TrustedClock.serverTime()
         val targets = current.tokens.filter { it.id in ids && it.isTrashed }.map { it.id }.toSet()
         current.copy(
             tokens = current.tokens.filterNot { it.id in targets },
@@ -141,7 +146,14 @@ class TokenRepository private constructor(context: Context) {
      * @return el estado local resultante.
      */
     suspend fun mergeFromRemote(remote: VaultData): VaultData = mutate(notify = false) { current ->
-        val merged = SyncMerger.purgeTombstones(SyncMerger.merge(current, remote), System.currentTimeMillis())
+        val now = TrustedClock.serverTime()
+        // Fechas imposibles (de un dispositivo con el reloj adelantado) se corrigen en los dos
+        // lados antes de fusionar, para que no ganen todos los conflictos durante meses.
+        val limit = now + SyncMerger.MAX_FUTURE_MS
+        val merged = SyncMerger.purgeTombstones(
+            SyncMerger.merge(SyncMerger.clampFuture(current, limit, now), SyncMerger.clampFuture(remote, limit, now)),
+            now
+        )
         if (SyncMerger.sameContent(merged, current)) current else merged
     }
 

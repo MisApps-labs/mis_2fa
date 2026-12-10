@@ -36,6 +36,18 @@ class SyncAndBackupTest {
     }
 
     @Test
+    fun futureDatesAreClampedSoRealEditsWin() {
+        val now = 1_000_000L
+        val limit = now + SyncMerger.MAX_FUTURE_MS
+        // Un dispositivo con el reloj adelantado un año editó "a"; después se editó de verdad en otro.
+        val broken = VaultData(listOf(token("a", now + 365L * 24 * 3600 * 1000, "A-futuro")), mapOf("x" to now * 10))
+        val good = VaultData(listOf(token("a", now + 5, "A-real")))
+        val merged = SyncMerger.merge(SyncMerger.clampFuture(broken, limit, now), SyncMerger.clampFuture(good, limit, now))
+        assertEquals("A-real", merged.tokens.single().issuer)
+        assertEquals(now, merged.tombstones["x"])
+    }
+
+    @Test
     fun missingOnServerNeverDeletes() {
         val local = VaultData(listOf(token("a", 10), token("b", 10)))
         val merged = SyncMerger.merge(local, VaultData())
