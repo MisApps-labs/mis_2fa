@@ -581,7 +581,8 @@ private fun AppNavigation(
     }
 
     fun copy(token: Token, code: String) {
-        SecureClipboard.copy(context, token.displayName, code, settings.clipboardClearSeconds)
+        // Etiqueta vacía: los gestores de portapapeles no deben saber de qué servicio es el código.
+        SecureClipboard.copy(context, "", code, settings.clipboardClearSeconds)
         if (!SecureClipboard.systemShowsCopyConfirmation) {
             snackbarHostState.currentSnackbarData?.dismiss()
             scope.launch { snackbarHostState.showSnackbar(resources.getString(R.string.code_copied)) }
