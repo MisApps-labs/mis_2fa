@@ -22,15 +22,18 @@ Forma parte de la familia **Mis Apps** junto a [Mis Notas](https://github.com/Mi
 ## Características
 
 - **Añadir cuentas en un segundo**: escanea el QR con la cámara, léelo de una captura de pantalla o escribe la clave. También abre enlaces `otpauth://` de otras apps (pidiendo confirmación).
-- **Importa desde otras apps**: Google Authenticator (QR de "Transferir cuentas", también en varios lotes), Aegis y 2FAS (exportación sin cifrar), Ente Auth (exportación en texto), Bitwarden, Proton Pass y cualquier lista de enlaces `otpauth://`.
+- **Importa desde otras apps**: Google Authenticator (QR de "Transferir cuentas", también en varios lotes), Aegis y 2FAS (también sus copias cifradas, con su contraseña), Ente Auth (exportación en texto), Bitwarden, Proton Pass y cualquier lista de enlaces `otpauth://`. Antes de importar ves la lista y eliges qué cuentas añadir; se marcan las que ya tienes y las de clave demasiado corta.
 - **Todos los tipos de código**: TOTP (por tiempo), HOTP (por contador) y Steam Guard; SHA-1, SHA-256 y SHA-512; de 4 a 10 cifras; cualquier periodo.
-- **Pensada para usarse rápido**: toca un código para copiarlo, mira el **siguiente código** cuando al actual le quedan pocos segundos, anillo de cuenta atrás que se pone rojo al final, búsqueda que ignora acentos, cuentas fijadas arriba.
+- **Pensada para usarse rápido**: toca un código para copiarlo (la tarjeta lo confirma), mira el **siguiente código** en los últimos 10 segundos, un solo anillo de cuenta atrás arriba si todas las cuentas cambian a la vez, búsqueda siempre a mano en la parte de abajo (Intro copia el código si queda una sola cuenta), cuentas fijadas arriba, **etiquetas** para filtrar, **orden manual** y **modo compacto**.
+- **Escáner** con linterna y zoom pellizcando, y mosaico de **Ajustes rápidos** para abrirlo desde cualquier sitio.
+- **HOTP sin sorpresas**: el código no se ve hasta pulsar "generar"; entonces se copia y el contador avanza.
 - **Iconos de los servicios**, solo si los pides: se descargan directamente de la web de cada servicio (sin intermediarios que recopilen favicons) y se guardan cifrados en la bóveda, así que se sincronizan con el resto de tus dispositivos. Sin descargarlos, cada cuenta muestra su inicial.
 - **Papelera sin vaciado automático**: borrar una cuenta por error nunca hace que la pierdas. Al mandar algo a la papelera puedes pulsar "Deshacer".
 - **Transferir una cuenta** a otro dispositivo mostrando su QR (pide tu huella antes).
 - **Copias de seguridad**: exportación cifrada con contraseña (recomendada) o en texto `otpauth://` para cambiar de app.
 - **Sincronización con Nextcloud** (WebDAV) automática: al hacer un cambio, al abrir la app y cada pocas horas en segundo plano.
-- **Diseño de la familia Mis Apps**: tipografías Outfit e Inter, azul acero del logo como color principal con acentos menta y lavanda, tema claro, oscuro o del sistema con opción de negro puro AMOLED, e icono temático en Android 13+.
+- **Diseño de la familia Mis Apps**: tipografías Outfit e Inter, azul acero del logo como color principal con acentos menta y lavanda, tema claro, oscuro o del sistema con opción de negro puro AMOLED, colores del fondo de pantalla (Material You) si los prefieres en Android 12+, e icono temático en Android 13+.
+- **Recordatorio de copia**: si no usas Nextcloud y hace más de 30 días de la última exportación, la app te lo recuerda.
 - **Disponible en español, inglés, francés, alemán e italiano**.
 - Sin anuncios, sin rastreadores, sin servicios de Google (el escáner usa ZXing, no ML Kit).
 
@@ -38,7 +41,10 @@ Forma parte de la familia **Mis Apps** junto a [Mis Notas](https://github.com/Mi
 
 - **En el teléfono**, las cuentas se guardan cifradas con AES-256-GCM usando una clave del **Android Keystore** (en el chip seguro StrongBox si el móvil lo tiene). Esa clave no puede salir del dispositivo: ni la propia app puede leerla.
 - **Bloqueo de la app** con biometría fuerte (clase 3) o el PIN del dispositivo, inmediato o tras 1 o 5 minutos en segundo plano.
-- **Antes de exportar o mostrar un QR** se vuelve a pedir la huella o el PIN.
+- **Contraseña propia de la app** (opcional): cifra la bóveda con una segunda capa que no depende del PIN del teléfono; se puede desbloquear también con la huella.
+- **Antes de exportar, mostrar un QR, cambiar la contraseña maestra o desconectar Nextcloud** se vuelve a pedir la huella, el PIN o la contraseña.
+- **Hora comprobada**: si el reloj del móvil no coincide con el de tu Nextcloud, la app avisa y puede usar la hora del servidor para que los códigos funcionen.
+- **Aviso de *rollback***: si el servidor devuelve una versión antigua de la bóveda, la app lo detecta.
 - **Capturas de pantalla bloqueadas** y contenido oculto en "Recientes" (desactivable).
 - **Portapapeles**: los códigos se marcan como sensibles (Android 13+ no los muestra en la vista previa) y se borran a los 30 segundos.
 - Opción de **ocultar los códigos** hasta tocarlos.
@@ -89,8 +95,8 @@ Puedes **cambiar la contraseña maestra** desde Ajustes. El resto de tus disposi
 | Desde | Cómo |
 |-------|------|
 | **Google Authenticator** | Menú → *Transferir cuentas* → *Exportar*. En Mis 2FA, *Añadir cuenta* → *Escanear código QR*. Si salen varios QR, escanéalos todos seguidos. |
-| **Aegis** | Ajustes → *Importar y exportar* → *Exportar* sin cifrar (JSON). En Mis 2FA, *Importar de otra app*. |
-| **2FAS** | Ajustes → *Copia de seguridad* → *Exportar* sin contraseña. En Mis 2FA, *Importar de otra app*. |
+| **Aegis** | Ajustes → *Importar y exportar* → *Exportar* (JSON, cifrado o no). En Mis 2FA, *Importar de otra app*; si está cifrado, te pide su contraseña. |
+| **2FAS** | Ajustes → *Copia de seguridad* → *Exportar* (con o sin contraseña). En Mis 2FA, *Importar de otra app*. |
 | **Ente Auth** | Ajustes → *Datos* → *Exportar códigos* → *Texto sin cifrar*. En Mis 2FA, *Importar de otra app*. |
 | **Otra app** | Cualquier exportación con un enlace `otpauth://` por línea. |
 

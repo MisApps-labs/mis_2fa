@@ -6,6 +6,37 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 Primera versión (versionCode 2, con las correcciones de la revisión de seguridad).
 
+### Segunda revisión de seguridad
+- Cambiar la contraseña maestra exige la actual y volver a autenticarse; desconectar Nextcloud también pide autenticación.
+- Aviso cuando el reloj del móvil difiere más de 15 s del de Nextcloud, con opción de usar la hora del servidor.
+- Contraseña propia de la app (opcional, con desbloqueo por huella en Android 11+): segunda capa de cifrado de la bóveda y de la clave de sincronización que no depende del PIN del teléfono.
+- Las modificaciones se fechan con la hora del servidor y al fusionar se recortan las fechas en el futuro.
+- Detección de *rollback* del servidor con un número de revisión dentro de la bóveda cifrada.
+- La clave secreta y los enlaces pendientes ya no se guardan en el estado de la actividad.
+- Las pantallas con la clave o el QR de una cuenta impiden capturas aunque estén permitidas en Ajustes.
+- Editar una cuenta ya no pisa los cambios que lleguen por sincronización mientras tanto.
+- Aviso de clave secreta demasiado corta (menos de 80 bits).
+- Las cuentas MD5 de Google Authenticator se omiten avisando, y Steam usa siempre periodo de 30 s.
+- Al borrar definitivamente una cuenta, también desaparece de las instantáneas locales.
+- La descarga de iconos rechaza direcciones de la red local y redirecciones a HTTP, y antes de descargarlos todos muestra los dominios.
+- El portapapeles ya no lleva el nombre del servicio en la etiqueta.
+- Aviso cuando un enlace `otpauth://` tiene un emisor distinto en la etiqueta y en el parámetro.
+- Leer un QR de una imagen grande en Android 8 ya no agota la memoria.
+
+### Utilidad y diseño
+- Vista previa al importar para elegir qué cuentas añadir, con duplicados y claves cortas marcados.
+- Importación de copias cifradas de Aegis y 2FAS.
+- Recordatorio de hacer una copia si no hay Nextcloud y la última es de hace más de 30 días.
+- Etiquetas para filtrar cuentas y orden manual.
+- Búsqueda siempre visible en la parte de abajo, barra superior compacta; Intro copia el código si queda una sola cuenta.
+- Escáner con linterna, zoom y análisis a 720p.
+- HOTP: el código no se muestra hasta generarlo.
+- Mosaico de Ajustes rápidos para abrir el escáner.
+- Un único anillo de cuenta atrás cuando todas las cuentas comparten periodo, y modo compacto.
+- Código en color neutro (rojo solo al final) y siguiente código solo en los últimos 10 segundos.
+- Colores del fondo de pantalla (Material You) opcionales.
+- Confirmación en la tarjeta al copiar, con vibración, y TalkBack anuncia los segundos que quedan.
+
 ### Corregido
 - Importar una copia de seguridad después de editar una cuenta la duplicaba con el mismo id: la lista se cerraba y al sincronizar se perdía una de las dos. Ahora cada cuenta importada recibe un id nuevo.
 - Una cuenta guardada con valores fuera de rango (periodo 0, más de 10 cifras) cerraba la app en cada arranque. Se corrigen al leerla; un secreto no válido se muestra como error en lugar de un código falso.

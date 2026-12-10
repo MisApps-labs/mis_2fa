@@ -47,13 +47,16 @@ Cada bloque cifrado es `IV (12 bytes) ‖ texto cifrado ‖ etiqueta (16 bytes)`
       "period": 30,
       "counter": 0,
       "pinned": false,
+      "tags": ["Trabajo"],
+      "position": 2048,
       "icon": "iVBORw0KGgo…",
       "createdAt": 1763540000000,
       "updatedAt": 1763540000000,
       "trashedAt": 1763600000000
     }
   ],
-  "tombstones": { "<id>": 1763700000000 }
+  "tombstones": { "<id>": 1763700000000 },
+  "revision": 42
 }
 ```
 
@@ -61,8 +64,12 @@ Cada bloque cifrado es `IV (12 bytes) ‖ texto cifrado ‖ etiqueta (16 bytes)`
 - `secret`: Base32 (RFC 4648) en mayúsculas, sin espacios ni relleno.
 - `icon`: opcional. Icono del servicio como PNG de 96 px en Base64 (máx. 64 KB); se ignora si es mayor.
 - `trashedAt`: solo si la cuenta está en la papelera.
+- `tags`: opcional (se omite si está vacío). Etiquetas para filtrar, sin repetir (sin distinguir mayúsculas).
+- `position`: opcional (se omite si es 0). Orden manual: menor va antes; la app reparte posiciones de 1024 en 1024.
+- `revision`: opcional (0 si falta). Número que crece con cada subida; sirve para detectar que el servidor ha devuelto una versión antigua.
+- Una app que no conozca `tags`, `position` o `revision` puede ignorarlos: los demás campos no cambian.
 - `tombstones`: cuentas eliminadas definitivamente (id → momento del borrado).
-- Fechas en milisegundos desde 1970 (UTC). Cada modificación local garantiza un `updatedAt` mayor que el anterior aunque el reloj retroceda.
+- Fechas en milisegundos desde 1970 (UTC). Cada modificación local garantiza un `updatedAt` mayor que el anterior aunque el reloj retroceda. Cuando se conoce la hora del servidor (cabecera `Date` de Nextcloud), se usa esa en lugar de la del móvil.
 
 ## Algoritmo de sincronización
 
@@ -70,14 +77,16 @@ Cada bloque cifrado es `IV (12 bytes) ‖ texto cifrado ‖ etiqueta (16 bytes)`
 2. `GET vault.json` → contenido + ETag.
    - Si no existe: `PUT` con la bóveda local e `If-None-Match: *`.
 3. Comprobar que `kdf` coincide con el guardado en el dispositivo y que `check` se descifra con la clave local. Si no: la contraseña se cambió en otro dispositivo → se pide la nueva y no se sube nada.
-4. Descifrar `data` y **fusionar** con la bóveda local (abajo).
-5. Si el resultado difiere de lo que hay en el servidor: `PUT` con `If-Match: <ETag>`. Si responde **412**, volver al paso 2 (hasta 4 intentos).
+4. Descifrar `data` y **fusionar** con la bóveda local (abajo). Si `revision` es menor que la última vista por este dispositivo, se avisa de un posible *rollback* y se fuerza la subida.
+5. Si el resultado difiere de lo que hay en el servidor: `PUT` con `If-Match: <ETag>` y `revision` = la mayor de las dos + 1. Si responde **412**, volver al paso 2 (hasta 4 intentos).
 
 ### Reglas de fusión
 
 La fusión es conmutativa: dos dispositivos con los mismos datos llegan al mismo resultado.
 
+- Antes de comparar, las fechas de más de **1 hora** en el futuro se recortan a "ahora + 1 h" (un reloj adelantado no gana siempre).
 - `tombstones` = unión; si un id aparece en los dos, el borrado más reciente.
+- `revision` = máximo de los dos.
 - Para cada id presente en algún lado:
   - Gana la versión con `updatedAt` mayor (empate: la de JSON mayor en orden lexicográfico).
   - `counter` = máximo de los dos (HOTP nunca repite un código).
