@@ -36,6 +36,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Login
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.CloudSync
@@ -154,7 +155,8 @@ class HomeActions(
     val onReenterPassword: () -> Unit,
     val onDismissHint: (String) -> Unit,
     val onFixClock: () -> Unit,
-    val onDismissRollback: () -> Unit
+    val onDismissRollback: () -> Unit,
+    val onSnoozeBackup: () -> Unit
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -426,6 +428,21 @@ private fun Banners(
             tint = AccentOrange,
             actionLabel = stringResource(R.string.clock_fix_action),
             onAction = actions.onFixClock
+        )
+    }
+    // Sin Nextcloud ni copia reciente, perder el móvil es perder las cuentas.
+    val backupDue = settings.backupReminderDue(System.currentTimeMillis(), syncState !is SyncState.NotConfigured, totalCount) &&
+        !(syncState is SyncState.NotConfigured && settings.showHint(Hints.SYNC))
+    if (backupDue) {
+        val days = ((System.currentTimeMillis() - settings.lastBackupAt) / (24L * 60 * 60 * 1000)).toInt()
+        HintCard(
+            text = if (settings.lastBackupAt == 0L) stringResource(R.string.backup_reminder_never)
+            else pluralStringResource(R.plurals.backup_reminder_old, days, days),
+            icon = Icons.Rounded.Backup,
+            tint = AccentOrange,
+            actionLabel = stringResource(R.string.backup_reminder_action),
+            onAction = actions.onOpenSettings,
+            onDismiss = actions.onSnoozeBackup
         )
     }
     // Los consejos se muestran de uno en uno, del más importante al menos, para no saturar.

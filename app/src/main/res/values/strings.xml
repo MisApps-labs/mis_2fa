@@ -357,4 +357,10 @@
     </plurals>
     <string name="import_aegis_password">This Aegis backup is encrypted. Enter the password of your Aegis vault.</string>
     <string name="import_2fas_password">This 2FAS backup is protected. Enter the password you chose when exporting it from 2FAS.</string>
+    <string name="backup_reminder_never">Your accounts are only on this device and you have never made a backup. If you lose it, you lose access to your accounts.</string>
+    <string name="backup_reminder_action">Make a backup</string>
+    <plurals name="backup_reminder_old">
+        <item quantity="one">Your last backup is %d day old and your accounts are only on this device. Export a new one to include the latest accounts.</item>
+        <item quantity="other">Your last backup is %d days old and your accounts are only on this device. Export a new one to include the latest accounts.</item>
+    </plurals>
 </resources>

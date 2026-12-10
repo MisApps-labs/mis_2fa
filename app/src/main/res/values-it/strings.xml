@@ -349,4 +349,10 @@
     </plurals>
     <string name="import_aegis_password">Questo backup di Aegis è cifrato. Inserisci la password della tua cassaforte Aegis.</string>
     <string name="import_2fas_password">Questo backup di 2FAS è protetto. Inserisci la password scelta durante l’esportazione da 2FAS.</string>
+    <string name="backup_reminder_never">I tuoi account sono solo su questo dispositivo e non hai mai fatto un backup. Se lo perdi, perdi l’accesso ai tuoi account.</string>
+    <string name="backup_reminder_action">Fai un backup</string>
+    <plurals name="backup_reminder_old">
+        <item quantity="one">Il tuo ultimo backup risale a %d giorno fa e i tuoi account sono solo su questo dispositivo. Esportane uno nuovo per includere gli ultimi account.</item>
+        <item quantity="other">Il tuo ultimo backup risale a %d giorni fa e i tuoi account sono solo su questo dispositivo. Esportane uno nuovo per includere gli ultimi account.</item>
+    </plurals>
 </resources>

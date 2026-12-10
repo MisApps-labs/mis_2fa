@@ -361,4 +361,10 @@
     </plurals>
     <string name="import_aegis_password">Esta copia de Aegis está cifrada. Escribe la contraseña de tu bóveda de Aegis.</string>
     <string name="import_2fas_password">Esta copia de 2FAS está protegida. Escribe la contraseña que elegiste al exportarla desde 2FAS.</string>
+    <string name="backup_reminder_never">Tus cuentas solo están en este dispositivo y nunca has hecho una copia de seguridad. Si lo pierdes, pierdes el acceso a tus cuentas.</string>
+    <string name="backup_reminder_action">Hacer una copia</string>
+    <plurals name="backup_reminder_old">
+        <item quantity="one">Tu última copia de seguridad es de hace %d día y tus cuentas solo están en este dispositivo. Exporta una nueva para incluir las últimas cuentas.</item>
+        <item quantity="other">Tu última copia de seguridad es de hace %d días y tus cuentas solo están en este dispositivo. Exporta una nueva para incluir las últimas cuentas.</item>
+    </plurals>
 </resources>

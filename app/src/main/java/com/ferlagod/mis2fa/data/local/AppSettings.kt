@@ -44,6 +44,10 @@ object Hints {
     const val APP_LOCK = "app_lock"
 }
 
+private const val DAY_MS = 24L * 60 * 60 * 1000
+const val BACKUP_REMINDER_DAYS = 30L
+private const val BACKUP_SNOOZE_DAYS = 14L
+
 /** Preferencias de la app que no son secretas. */
 data class AppSettingsState(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
@@ -71,8 +75,20 @@ data class AppSettingsState(
     /** Cuándo se midió [clockOffsetMs]; 0 = nunca. */
     val clockMeasuredAt: Long = 0L,
     /** Calcular los códigos con la hora del servidor en lugar de la del dispositivo. */
-    val timeCorrection: Boolean = false
+    val timeCorrection: Boolean = false,
+    /** Última exportación de una copia de seguridad (0 = nunca). */
+    val lastBackupAt: Long = 0L,
+    /** El recordatorio de copia no se muestra hasta este momento. */
+    val backupReminderSnoozedUntil: Long = 0L
 ) {
+    /**
+     * Toca recordar una copia: sin Nextcloud, las cuentas solo están en este dispositivo. Se avisa
+     * si nunca se ha exportado una o si la última tiene más de [BACKUP_REMINDER_DAYS] días.
+     */
+    fun backupReminderDue(now: Long, syncConfigured: Boolean, accounts: Int): Boolean =
+        !syncConfigured && accounts > 0 && now >= backupReminderSnoozedUntil &&
+            (lastBackupAt == 0L || now - lastBackupAt > BACKUP_REMINDER_DAYS * DAY_MS)
+
     /** El reloj del dispositivo va desfasado según una medida reciente. */
     val clockSkewed: Boolean
         get() = clockMeasuredAt > 0 && TrustedClock.isSignificant(clockOffsetMs) &&
@@ -108,7 +124,9 @@ class AppSettings private constructor(context: Context) {
         onboardingDone = prefs.getBoolean(KEY_ONBOARDING_DONE, false),
         clockOffsetMs = prefs.getLong(KEY_CLOCK_OFFSET, 0L),
         clockMeasuredAt = prefs.getLong(KEY_CLOCK_MEASURED_AT, 0L),
-        timeCorrection = prefs.getBoolean(KEY_TIME_CORRECTION, false)
+        timeCorrection = prefs.getBoolean(KEY_TIME_CORRECTION, false),
+        lastBackupAt = prefs.getLong(KEY_LAST_BACKUP, 0L),
+        backupReminderSnoozedUntil = prefs.getLong(KEY_BACKUP_SNOOZE, 0L)
     ).also {
         TrustedClock.offsetMs = it.clockOffsetMs
         TrustedClock.measuredAt = it.clockMeasuredAt
@@ -130,6 +148,11 @@ class AppSettings private constructor(context: Context) {
     fun setShowNextCode(enabled: Boolean) = update { putBoolean(KEY_SHOW_NEXT, enabled) }
     fun setShowAccountName(enabled: Boolean) = update { putBoolean(KEY_SHOW_ACCOUNT, enabled) }
     fun setClipboardClearSeconds(seconds: Int) = update { putInt(KEY_CLIPBOARD_CLEAR, seconds) }
+
+    fun setBackupDone() = update { putLong(KEY_LAST_BACKUP, System.currentTimeMillis()) }
+
+    /** "Más tarde": el recordatorio vuelve dentro de [BACKUP_SNOOZE_DAYS] días. */
+    fun snoozeBackupReminder() = update { putLong(KEY_BACKUP_SNOOZE, System.currentTimeMillis() + BACKUP_SNOOZE_DAYS * DAY_MS) }
 
     fun setTimeCorrection(enabled: Boolean) = update { putBoolean(KEY_TIME_CORRECTION, enabled) }
 
@@ -173,6 +196,8 @@ class AppSettings private constructor(context: Context) {
         private const val KEY_CLOCK_OFFSET = "clock_offset_ms"
         private const val KEY_CLOCK_MEASURED_AT = "clock_measured_at"
         private const val KEY_TIME_CORRECTION = "time_correction"
+        private const val KEY_LAST_BACKUP = "last_backup_at"
+        private const val KEY_BACKUP_SNOOZE = "backup_snoozed_until"
 
         val CLIPBOARD_CLEAR_OPTIONS = listOf(15, 30, 60, 0)
 

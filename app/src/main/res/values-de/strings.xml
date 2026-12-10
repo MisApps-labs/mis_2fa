@@ -341,4 +341,10 @@
     </plurals>
     <string name="import_aegis_password">Diese Aegis-Sicherung ist verschlüsselt. Gib das Passwort deines Aegis-Tresors ein.</string>
     <string name="import_2fas_password">Diese 2FAS-Sicherung ist geschützt. Gib das Passwort ein, das du beim Export aus 2FAS gewählt hast.</string>
+    <string name="backup_reminder_never">Deine Konten sind nur auf diesem Gerät und du hast nie eine Sicherung erstellt. Wenn du es verlierst, verlierst du den Zugang zu deinen Konten.</string>
+    <string name="backup_reminder_action">Sicherung erstellen</string>
+    <plurals name="backup_reminder_old">
+        <item quantity="one">Deine letzte Sicherung ist %d Tag alt und deine Konten sind nur auf diesem Gerät. Exportiere eine neue, um die neuesten Konten einzuschließen.</item>
+        <item quantity="other">Deine letzte Sicherung ist %d Tage alt und deine Konten sind nur auf diesem Gerät. Exportiere eine neue, um die neuesten Konten einzuschließen.</item>
+    </plurals>
 </resources>

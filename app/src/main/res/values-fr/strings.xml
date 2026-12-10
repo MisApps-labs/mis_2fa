@@ -349,4 +349,10 @@
     </plurals>
     <string name="import_aegis_password">Cette sauvegarde Aegis est chiffrée. Saisissez le mot de passe de votre coffre Aegis.</string>
     <string name="import_2fas_password">Cette sauvegarde 2FAS est protégée. Saisissez le mot de passe choisi lors de l’export depuis 2FAS.</string>
+    <string name="backup_reminder_never">Vos comptes ne sont que sur cet appareil et vous n’avez jamais fait de sauvegarde. Si vous le perdez, vous perdez l’accès à vos comptes.</string>
+    <string name="backup_reminder_action">Faire une sauvegarde</string>
+    <plurals name="backup_reminder_old">
+        <item quantity="one">Votre dernière sauvegarde date de %d jour et vos comptes ne sont que sur cet appareil. Exportez-en une nouvelle pour inclure les derniers comptes.</item>
+        <item quantity="other">Votre dernière sauvegarde date de %d jours et vos comptes ne sont que sur cet appareil. Exportez-en une nouvelle pour inclure les derniers comptes.</item>
+    </plurals>
 </resources>

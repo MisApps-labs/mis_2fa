@@ -628,7 +628,8 @@ private fun AppNavigation(
                     onReenterPassword = { passwordError = null; showReenterPassword = true },
                     onDismissHint = viewModel::dismissHint,
                     onFixClock = { viewModel.setTimeCorrection(true) },
-                    onDismissRollback = viewModel::dismissRollbackWarning
+                    onDismissRollback = viewModel::dismissRollbackWarning,
+                    onSnoozeBackup = viewModel::snoozeBackupReminder
                 ),
                 rollbackDetected = syncRollback
             )

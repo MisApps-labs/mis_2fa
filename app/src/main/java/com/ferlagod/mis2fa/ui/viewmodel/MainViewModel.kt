@@ -411,6 +411,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         try {
             val content = VaultCodec.exportBackup(repository.snapshot(), password)
             writeTo(uri, content)
+            appSettings.setBackupDone()
             emit(UiEvent.Plural(R.plurals.export_done, repository.snapshot().active.size))
         } catch (e: Exception) {
             Log.w(TAG, "Exportación fallida", e)
@@ -424,6 +425,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _busy.value = true
         try {
             writeTo(uri, ImportParser.exportPlain(activeTokens.value))
+            appSettings.setBackupDone()
             emit(UiEvent.Plural(R.plurals.export_done, activeTokens.value.size))
         } catch (e: Exception) {
             Log.w(TAG, "Exportación fallida", e)
@@ -617,6 +619,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun setClipboardClearSeconds(seconds: Int) = appSettings.setClipboardClearSeconds(seconds)
     fun dismissHint(key: String) = appSettings.dismissHint(key)
     fun setTimeCorrection(enabled: Boolean) = appSettings.setTimeCorrection(enabled)
+    fun snoozeBackupReminder() = appSettings.snoozeBackupReminder()
     fun finishOnboarding() = appSettings.setOnboardingDone()
 
     companion object {
