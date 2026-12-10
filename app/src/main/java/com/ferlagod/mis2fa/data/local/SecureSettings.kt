@@ -8,6 +8,7 @@ import android.content.Context
 import android.util.Log
 import com.ferlagod.mis2fa.security.CryptoManager
 import com.ferlagod.mis2fa.security.KeystoreCipher
+import com.ferlagod.mis2fa.security.VaultLock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -31,13 +32,17 @@ data class SyncConfig(
     val key: SecretKey?,
     val salt: ByteArray?,
     val iterations: Int,
-    val lastSync: Long
+    val lastSync: Long,
+    /** La clave está protegida con la contraseña de la app y la app está bloqueada. */
+    val keyLocked: Boolean = false
 )
 
 /**
  * Credenciales de Nextcloud y clave de sincronización, en un fichero cifrado con el Keystore.
  */
 class SecureSettings private constructor(context: Context) {
+
+    private val vaultLock = VaultLock.getInstance(context)
 
     private val file = EncryptedFile(
         File(context.filesDir, "secure/sync.bin"),
@@ -73,9 +78,13 @@ class SecureSettings private constructor(context: Context) {
         val server = json.optString(KEY_SERVER).takeIf { it.isNotBlank() } ?: return null
         val user = json.optString(KEY_USER).takeIf { it.isNotBlank() } ?: return null
         val pass = json.optString(KEY_APP_PASSWORD).takeIf { it.isNotBlank() } ?: return null
+        val sealed = json.optString(KEY_SYNC_KEY_SEALED).takeIf { it.isNotBlank() }
+        val key = json.optString(KEY_SYNC_KEY).takeIf { it.isNotBlank() }?.let { CryptoManager.keyFromBytes(CryptoManager.unb64(it)) }
+            ?: sealed?.takeIf { vaultLock.isUnlocked }?.let { openKey(it) }
         return SyncConfig(
             credentials = NextcloudCredentials(server, user, pass, json.optString(KEY_USER_ID).takeIf { it.isNotBlank() }),
-            key = json.optString(KEY_SYNC_KEY).takeIf { it.isNotBlank() }?.let { CryptoManager.keyFromBytes(CryptoManager.unb64(it)) },
+            key = key,
+            keyLocked = key == null && sealed != null && !vaultLock.isUnlocked,
             salt = json.optString(KEY_SALT).takeIf { it.isNotBlank() }?.let { CryptoManager.unb64(it) },
             iterations = json.optInt(KEY_ITERATIONS, CryptoManager.DEFAULT_PBKDF2_ITERATIONS),
             lastSync = json.optLong(KEY_LAST_SYNC, 0L)
@@ -89,13 +98,44 @@ class SecureSettings private constructor(context: Context) {
         put(KEY_USER, credentials.username.trim())
         put(KEY_APP_PASSWORD, credentials.appPassword.trim())
         if (credentials.userId.isNullOrBlank()) remove(KEY_USER_ID) else put(KEY_USER_ID, credentials.userId)
-        put(KEY_SYNC_KEY, CryptoManager.b64(key.encoded))
+        putKey(key)
         put(KEY_SALT, CryptoManager.b64(salt))
         put(KEY_ITERATIONS, iterations)
     }
 
     /** La contraseña maestra cambió en otro dispositivo: hay que pedirla de nuevo. */
-    suspend fun clearKey() = edit { remove(KEY_SYNC_KEY) }
+    suspend fun clearKey() = edit {
+        remove(KEY_SYNC_KEY)
+        remove(KEY_SYNC_KEY_SEALED)
+    }
+
+    /**
+     * Guarda la clave de sincronización como corresponda: con la contraseña de la app activada,
+     * cifrada además con la clave de bóveda (quien lea los ficheros de la app no podría
+     * descargar y abrir la bóveda de Nextcloud); sin ella, solo con el Keystore.
+     */
+    private fun JSONObject.putKey(key: SecretKey) {
+        remove(KEY_SYNC_KEY)
+        remove(KEY_SYNC_KEY_SEALED)
+        if (vaultLock.isEnabled) {
+            put(KEY_SYNC_KEY_SEALED, CryptoManager.b64(VaultLock.seal(key.encoded, vaultLock.key(), AAD_SEALED_KEY)))
+        } else {
+            put(KEY_SYNC_KEY, CryptoManager.b64(key.encoded))
+        }
+    }
+
+    private fun openKey(sealed: String): SecretKey? = try {
+        CryptoManager.keyFromBytes(VaultLock.open(CryptoManager.unb64(sealed), vaultLock.key(), AAD_SEALED_KEY))
+    } catch (e: Exception) {
+        Log.w(TAG, "No se puede abrir la clave de sincronización", e)
+        null
+    }
+
+    /** Vuelve a guardar [key] tras activar o desactivar la contraseña de la app. */
+    suspend fun restoreKey(key: SecretKey?) {
+        if (key == null || cache.length() == 0) return
+        edit { putKey(key) }
+    }
 
     suspend fun setLastSync(time: Long) = edit { put(KEY_LAST_SYNC, time) }
 
@@ -110,6 +150,8 @@ class SecureSettings private constructor(context: Context) {
         private const val KEY_APP_PASSWORD = "app_password"
         private const val KEY_USER_ID = "user_id"
         private const val KEY_SYNC_KEY = "sync_key"
+        private const val KEY_SYNC_KEY_SEALED = "sync_key_sealed"
+        private const val AAD_SEALED_KEY = "mis2fa:sync-key"
         private const val KEY_SALT = "salt"
         private const val KEY_ITERATIONS = "iterations"
         private const val KEY_LAST_SYNC = "last_sync"

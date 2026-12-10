@@ -18,6 +18,15 @@ enum class ThemeMode { SYSTEM, LIGHT, DARK }
 /** Orden de las cuentas (las fijadas siempre van primero). */
 enum class SortOrder { ISSUER, ACCOUNT, NEWEST, OLDEST }
 
+/** Cómo se bloquea la app. */
+enum class LockMode {
+    NONE,
+    /** Huella, cara o PIN del dispositivo (solo protege la interfaz). */
+    DEVICE,
+    /** Contraseña propia de Mis 2FA que cifra la bóveda (ver VaultLock). */
+    PASSWORD
+}
+
 /** Tiempo en segundo plano tras el que se vuelve a pedir el desbloqueo. */
 enum class LockTimeout(val millis: Long) {
     IMMEDIATELY(0L),

@@ -84,7 +84,7 @@ class SyncManager private constructor(context: Context) {
 
     private fun initialState(): SyncState {
         val config = secure.get() ?: return SyncState.NotConfigured
-        return if (config.key == null) SyncState.Failed(SyncError.PASSWORD_CHANGED) else SyncState.Idle
+        return if (config.key == null && !config.keyLocked) SyncState.Failed(SyncError.PASSWORD_CHANGED) else SyncState.Idle
     }
 
     fun config(): SyncConfig? = secure.get()
@@ -135,6 +135,8 @@ class SyncManager private constructor(context: Context) {
     /** Sincroniza ahora. Nunca lanza excepciones: el resultado queda en [state]. */
     suspend fun sync(): SyncState = mutex.withLock {
         val config = secure.get() ?: return@withLock SyncState.NotConfigured.also { _state.value = it }
+        // Con la contraseña de la app y la app bloqueada no se puede sincronizar: se hará al desbloquear.
+        if (config.keyLocked || repository.locked.value) return@withLock _state.value
         val key = config.key ?: return@withLock SyncState.Failed(SyncError.PASSWORD_CHANGED).also { _state.value = it }
         if (repository.loadFailed.value) return@withLock SyncState.Failed(SyncError.LOCAL_UNREADABLE).also { _state.value = it }
         _state.value = SyncState.Syncing

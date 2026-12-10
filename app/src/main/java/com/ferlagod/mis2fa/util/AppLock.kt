@@ -12,6 +12,8 @@ import android.hardware.biometrics.BiometricManager
 import android.hardware.biometrics.BiometricPrompt
 import android.os.Build
 import android.os.CancellationSignal
+import androidx.annotation.RequiresApi
+import javax.crypto.Cipher
 
 /**
  * Bloqueo de la app con la huella, la cara o el PIN/patrón del dispositivo.
@@ -22,6 +24,9 @@ import android.os.CancellationSignal
  * - Android 8-9: pantalla de confirmación de credenciales del sistema.
  */
 object AppLock {
+
+    /** BiometricConstants.BIOMETRIC_ERROR_NEGATIVE_BUTTON (no es pública en BiometricPrompt). */
+    private const val ERROR_NEGATIVE_BUTTON = 13
 
     /** El dispositivo tiene PIN, patrón o contraseña (requisito para el bloqueo). */
     fun isAvailable(context: Context): Boolean =
@@ -69,5 +74,46 @@ object AppLock {
             }
         )
         return null
+    }
+
+    /** Hay huella o cara fuerte (clase 3) registrada: requisito para desbloquear con la contraseña de la app. */
+    fun isStrongBiometricAvailable(context: Context): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+            context.getSystemService(BiometricManager::class.java)
+                ?.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG) == BiometricManager.BIOMETRIC_SUCCESS
+
+    /**
+     * Huella o cara fuerte ligada a una operación criptográfica del Keystore (desbloquear la
+     * bóveda con la contraseña de la app). [onResult] recibe el cifrador ya autorizado, o null si
+     * se cancela o falla; [negativeLabel] es el botón para escribir la contraseña en su lugar.
+     */
+    @RequiresApi(Build.VERSION_CODES.R)
+    fun authenticateWithCipher(
+        activity: Activity,
+        title: String,
+        subtitle: String,
+        negativeLabel: String,
+        cipher: Cipher,
+        onResult: (Cipher?) -> Unit
+    ) {
+        val prompt = BiometricPrompt.Builder(activity)
+            .setTitle(title)
+            .setSubtitle(subtitle)
+            .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
+            .setNegativeButton(negativeLabel, activity.mainExecutor) { _, _ -> onResult(null) }
+            .build()
+        prompt.authenticate(
+            BiometricPrompt.CryptoObject(cipher),
+            CancellationSignal(),
+            activity.mainExecutor,
+            object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult?) =
+                    onResult(result?.cryptoObject?.cipher)
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence?) {
+                    // El botón negativo también llega aquí en algunas versiones: se avisa una vez.
+                    if (errorCode != ERROR_NEGATIVE_BUTTON) onResult(null)
+                }
+            }
+        )
     }
 }

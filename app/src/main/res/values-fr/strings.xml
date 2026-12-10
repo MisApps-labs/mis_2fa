@@ -310,4 +310,23 @@
         <item quantity="one">L’horloge de l’appareil retarde de %d seconde par rapport à votre serveur. Les codes peuvent être refusés : activez l’heure automatique dans les paramètres système ou utilisez l’heure du serveur.</item>
         <item quantity="other">L’horloge de l’appareil retarde de %d secondes par rapport à votre serveur. Les codes peuvent être refusés : activez l’heure automatique dans les paramètres système ou utilisez l’heure du serveur.</item>
     </plurals>
+    <string name="activate">Activer</string>
+    <string name="use_password">Utiliser le mot de passe</string>
+    <string name="lock_mode_none">Aucun verrouillage</string>
+    <string name="lock_mode_device">Empreinte ou code de l’appareil</string>
+    <string name="lock_mode_password">Mot de passe de Mis 2FA</string>
+    <string name="lock_mode_none_desc">Quiconque prend votre téléphone déverrouillé peut voir vos codes</string>
+    <string name="lock_mode_password_desc">Vos comptes sont chiffrés avec votre propre mot de passe (empreinte facultative) : même une app avec accès root ne peut pas les lire tant que l’app est verrouillée. Pendant ce temps, la synchronisation attend le déverrouillage.</string>
+    <string name="app_locked_password_message">Saisissez le mot de passe de Mis 2FA pour voir vos codes.</string>
+    <string name="app_password_set_title">Créer le mot de passe de l’app</string>
+    <string name="app_password_set_message">Les comptes de cet appareil seront chiffrés avec ce mot de passe. Il sera demandé à chaque ouverture de Mis 2FA.</string>
+    <string name="app_password_warning">Si vous l’oubliez, les comptes de cet appareil ne pourront pas être récupérés (seulement depuis Nextcloud ou une sauvegarde).</string>
+    <string name="app_password_change">Changer le mot de passe de l’app</string>
+    <string name="app_password_changed">Mot de passe de l’app modifié</string>
+    <string name="app_password_enabled">Mot de passe de l’app activé</string>
+    <string name="app_password_disabled">Mot de passe de l’app désactivé</string>
+    <string name="app_password_confirm_title">Confirmez que c’est vous</string>
+    <string name="app_password_confirm_message">Saisissez le mot de passe de Mis 2FA.</string>
+    <string name="biometric_unlock">Déverrouiller avec empreinte ou visage</string>
+    <string name="biometric_unlock_desc">En plus du mot de passe. Se désactive si une nouvelle empreinte est ajoutée.</string>
 </resources>

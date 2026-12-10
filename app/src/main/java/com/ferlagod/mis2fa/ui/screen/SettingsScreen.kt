@@ -102,6 +102,7 @@ import com.ferlagod.mis2fa.BuildConfig
 import com.ferlagod.mis2fa.R
 import com.ferlagod.mis2fa.data.local.AppSettings
 import com.ferlagod.mis2fa.data.local.AppSettingsState
+import com.ferlagod.mis2fa.data.local.LockMode
 import com.ferlagod.mis2fa.data.local.LockTimeout
 import com.ferlagod.mis2fa.data.local.SortOrder
 import com.ferlagod.mis2fa.data.local.SyncConfig
@@ -139,7 +140,9 @@ class SettingsActions(
     val onSortOrderChange: (SortOrder) -> Unit,
     val onShowAccountNameChange: (Boolean) -> Unit,
     val onShowNextCodeChange: (Boolean) -> Unit,
-    val onAppLockChange: (Boolean) -> Unit,
+    val onLockModeChange: (LockMode) -> Unit,
+    val onBiometricChange: (Boolean) -> Unit,
+    val onChangeAppPassword: () -> Unit,
     val onLockTimeoutChange: (LockTimeout) -> Unit,
     val onBlockScreenshotsChange: (Boolean) -> Unit,
     val onHideCodesChange: (Boolean) -> Unit,
@@ -174,6 +177,9 @@ fun SettingsScreen(
     accountCount: Int,
     busy: Boolean,
     isAppLockAvailable: Boolean,
+    appPasswordEnabled: Boolean,
+    biometricEnabled: Boolean,
+    isBiometricAvailable: Boolean,
     currentLanguage: AppLanguage,
     snackbarHostState: SnackbarHostState,
     actions: SettingsActions
@@ -246,15 +252,56 @@ fun SettingsScreen(
             // --- Seguridad ---
             SectionTitle(stringResource(R.string.section_security))
             SettingsCard {
-                SwitchRow(
+                val lockMode = when {
+                    appPasswordEnabled -> LockMode.PASSWORD
+                    settings.appLock && isAppLockAvailable -> LockMode.DEVICE
+                    else -> LockMode.NONE
+                }
+                ChoiceRow(
                     icon = Icons.Rounded.Fingerprint,
                     title = stringResource(R.string.app_lock),
-                    subtitle = stringResource(if (isAppLockAvailable) R.string.app_lock_desc else R.string.app_lock_unavailable),
-                    checked = settings.appLock && isAppLockAvailable,
-                    enabled = isAppLockAvailable,
-                    onCheckedChange = actions.onAppLockChange
+                    // Sin bloqueo de pantalla en el dispositivo no se puede usar su huella/PIN.
+                    options = LockMode.entries.filter { it != LockMode.DEVICE || isAppLockAvailable || lockMode == it },
+                    selected = lockMode,
+                    label = { lockModeLabel(it) },
+                    onSelect = { if (it != lockMode) actions.onLockModeChange(it) },
+                    enabled = !busy
                 )
-                AnimatedVisibility(visible = settings.appLock && isAppLockAvailable) {
+                Text(
+                    text = stringResource(
+                        when (lockMode) {
+                            LockMode.NONE -> if (isAppLockAvailable) R.string.lock_mode_none_desc else R.string.app_lock_unavailable
+                            LockMode.DEVICE -> R.string.app_lock_desc
+                            LockMode.PASSWORD -> R.string.lock_mode_password_desc
+                        }
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 66.dp, end = 16.dp, bottom = 12.dp)
+                )
+                AnimatedVisibility(visible = lockMode == LockMode.PASSWORD) {
+                    Column {
+                        if (isBiometricAvailable || biometricEnabled) {
+                            SettingsDivider()
+                            SwitchRow(
+                                icon = Icons.Rounded.Fingerprint,
+                                title = stringResource(R.string.biometric_unlock),
+                                subtitle = stringResource(R.string.biometric_unlock_desc),
+                                checked = biometricEnabled,
+                                enabled = !busy,
+                                onCheckedChange = actions.onBiometricChange
+                            )
+                        }
+                        SettingsDivider()
+                        ActionRow(
+                            icon = Icons.Rounded.Password,
+                            title = stringResource(R.string.app_password_change),
+                            enabled = !busy,
+                            onClick = actions.onChangeAppPassword
+                        )
+                    }
+                }
+                AnimatedVisibility(visible = lockMode != LockMode.NONE) {
                     Column {
                         SettingsDivider()
                         ChoiceRow(
@@ -479,6 +526,15 @@ fun SettingsScreen(
 
 private fun backupFileName(extension: String): String =
     "Mis2FA_${SimpleDateFormat("yyyy-MM-dd_HHmm", Locale.ROOT).format(Date())}.$extension"
+
+@Composable
+private fun lockModeLabel(mode: LockMode): String = stringResource(
+    when (mode) {
+        LockMode.NONE -> R.string.lock_mode_none
+        LockMode.DEVICE -> R.string.lock_mode_device
+        LockMode.PASSWORD -> R.string.lock_mode_password
+    }
+)
 
 @Composable
 private fun lockTimeoutLabel(timeout: LockTimeout): String = stringResource(

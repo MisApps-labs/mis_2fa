@@ -322,4 +322,23 @@
         <item quantity="one">El reloj del dispositivo va %d segundo atrasado respecto a tu servidor. Los códigos pueden ser rechazados: pon la hora automática en los ajustes del sistema o usa la hora del servidor.</item>
         <item quantity="other">El reloj del dispositivo va %d segundos atrasado respecto a tu servidor. Los códigos pueden ser rechazados: pon la hora automática en los ajustes del sistema o usa la hora del servidor.</item>
     </plurals>
+    <string name="activate">Activar</string>
+    <string name="use_password">Usar contraseña</string>
+    <string name="lock_mode_none">Sin bloqueo</string>
+    <string name="lock_mode_device">Huella o PIN del dispositivo</string>
+    <string name="lock_mode_password">Contraseña de Mis 2FA</string>
+    <string name="lock_mode_none_desc">Cualquiera que coja tu móvil desbloqueado puede ver tus códigos</string>
+    <string name="lock_mode_password_desc">Tus cuentas se cifran con tu propia contraseña (la huella es opcional): ni siquiera una app con acceso root puede leerlas mientras está bloqueada. Mientras está bloqueada, la sincronización espera a que la desbloquees.</string>
+    <string name="app_locked_password_message">Escribe la contraseña de Mis 2FA para ver tus códigos.</string>
+    <string name="app_password_set_title">Crear contraseña de la app</string>
+    <string name="app_password_set_message">Las cuentas de este dispositivo se cifrarán con esta contraseña. Se pedirá cada vez que abras Mis 2FA.</string>
+    <string name="app_password_warning">Si la olvidas, no hay forma de recuperar las cuentas de este dispositivo (solo desde Nextcloud o una copia de seguridad).</string>
+    <string name="app_password_change">Cambiar la contraseña de la app</string>
+    <string name="app_password_changed">Contraseña de la app cambiada</string>
+    <string name="app_password_enabled">Contraseña de la app activada</string>
+    <string name="app_password_disabled">Contraseña de la app desactivada</string>
+    <string name="app_password_confirm_title">Confirma que eres tú</string>
+    <string name="app_password_confirm_message">Escribe la contraseña de Mis 2FA.</string>
+    <string name="biometric_unlock">Desbloquear con huella o cara</string>
+    <string name="biometric_unlock_desc">Además de con la contraseña. Se desactiva sola si se registra una huella nueva.</string>
 </resources>

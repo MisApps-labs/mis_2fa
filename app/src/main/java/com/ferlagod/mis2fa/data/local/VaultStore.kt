@@ -8,6 +8,8 @@ import android.content.Context
 import android.util.Log
 import com.ferlagod.mis2fa.model.VaultData
 import com.ferlagod.mis2fa.security.KeystoreCipher
+import com.ferlagod.mis2fa.security.VaultLock
+import com.ferlagod.mis2fa.security.VaultLockedException
 import java.io.File
 
 /** La bóveda del dispositivo existe pero no se puede leer (y no hay instantánea legible). */
@@ -24,9 +26,13 @@ class VaultUnreadableException(cause: Throwable?) : Exception("Vault unreadable"
  */
 class VaultStore(context: Context) {
 
+    private val lock = VaultLock.getInstance(context)
+
     private companion object {
         const val TAG = "VaultStore"
         const val AAD = "mis2fa:local-vault"
+        /** AAD de la capa interior (contraseña de la app). */
+        const val INNER_AAD = "mis2fa:local-vault-inner"
         const val MAX_SNAPSHOTS = 15
         const val SNAPSHOT_INTERVAL_MS = 60 * 60 * 1000L
         const val SNAPSHOT_PREFIX = "vault-"
@@ -35,19 +41,22 @@ class VaultStore(context: Context) {
 
     private val dir = File(context.filesDir, "vault")
     private val snapshotsDir = File(dir, "snapshots")
-    private val main = EncryptedFile(File(dir, "vault.bin"), KeystoreCipher(context, LOCAL_KEY_ALIAS), AAD)
+    private val cipher = KeystoreCipher(context, LOCAL_KEY_ALIAS)
+    private val main = EncryptedFile(File(dir, "vault.bin"), cipher, AAD)
 
     /** Datos guardados; bóveda vacía si es el primer arranque. */
     fun load(): VaultData {
         val primaryError = try {
-            return main.read()?.let { VaultData.parse(String(it, Charsets.UTF_8)) } ?: VaultData()
+            return main.read()?.let(::decode) ?: VaultData()
+        } catch (e: VaultLockedException) {
+            throw e
         } catch (e: Exception) {
             Log.e(TAG, "No se puede leer la bóveda; se buscan instantáneas", e)
             e
         }
         for (snapshot in snapshots()) {
             try {
-                val data = VaultData.parse(String(main.decryptRaw(snapshot.readBytes()), Charsets.UTF_8))
+                val data = decode(main.decryptRaw(snapshot.readBytes()))
                 Log.w(TAG, "Bóveda recuperada de ${snapshot.name}")
                 // El fichero dañado no se pierde: se aparta por si algún día se puede analizar.
                 runCatching { main.file.copyTo(File(dir, "vault.bin.damaged-${System.currentTimeMillis()}"), overwrite = false) }
@@ -62,7 +71,55 @@ class VaultStore(context: Context) {
 
     fun save(data: VaultData, snapshotPrevious: Boolean = true) {
         if (snapshotPrevious) snapshotIfDue()
-        main.write(data.serialize().toByteArray(Charsets.UTF_8))
+        main.write(encode(data))
+    }
+
+    /**
+     * Contenido descifrado con el Keystore → cuentas. Si lleva la capa de la contraseña de la app,
+     * hace falta la clave de bóveda (si no, [VaultLockedException]).
+     */
+    private fun decode(bytes: ByteArray): VaultData {
+        val plain = if (VaultLock.isSealed(bytes)) VaultLock.open(bytes, lock.key(), INNER_AAD) else bytes
+        return VaultData.parse(String(plain, Charsets.UTF_8))
+    }
+
+    private fun encode(data: VaultData): ByteArray = encodeWith(data, if (lock.isEnabled) lock.key() else null)
+
+    private fun encodeWith(data: VaultData, key: javax.crypto.SecretKey?): ByteArray {
+        val plain = data.serialize().toByteArray(Charsets.UTF_8)
+        return if (key != null) VaultLock.seal(plain, key, INNER_AAD) else plain
+    }
+
+    /**
+     * Vuelve a cifrar la bóveda y todas las instantáneas con el modo actual (con o sin la capa de
+     * la contraseña) al activarla o desactivarla: [previousKey] es la clave de bóveda con la que
+     * se guardó lo anterior y [newKey] la nueva (null = sin capa interior).
+     * Las instantáneas que no se pueden leer se borran, para que no quede ninguna copia con la
+     * protección antigua.
+     */
+    fun reencryptAll(data: VaultData, previousKey: javax.crypto.SecretKey?, newKey: javax.crypto.SecretKey?) {
+        for (snapshot in snapshots()) {
+            try {
+                val old = decodeWith(main.decryptRaw(snapshot.readBytes()), previousKey)
+                writeRaw(snapshot, encodeWith(old, newKey))
+            } catch (e: Exception) {
+                Log.w(TAG, "Instantánea ilegible al cambiar el cifrado; se borra: ${snapshot.name}", e)
+                snapshot.delete()
+            }
+        }
+        main.write(encodeWith(data, newKey))
+    }
+
+    /** Descifra con el Keystore y la capa interior actual (para [reencryptAll]). */
+    fun decodeWith(bytes: ByteArray, key: javax.crypto.SecretKey?): VaultData {
+        val plain = if (VaultLock.isSealed(bytes)) VaultLock.open(bytes, key ?: throw VaultLockedException(), INNER_AAD) else bytes
+        return VaultData.parse(String(plain, Charsets.UTF_8))
+    }
+
+    private fun writeRaw(target: File, plain: ByteArray) {
+        val tmp = EncryptedFile(File(target.path + ".tmp"), cipher, AAD)
+        tmp.write(plain)
+        if (!tmp.file.renameTo(target)) throw java.io.IOException("No se pudo reemplazar ${target.name}")
     }
 
     /** Fuerza una instantánea (antes de operaciones masivas como importar o sincronizar por primera vez). */

@@ -310,4 +310,23 @@
         <item quantity="one">L’orologio del dispositivo è indietro di %d secondo rispetto al tuo server. I codici potrebbero essere rifiutati: imposta l’ora automatica nelle impostazioni di sistema o usa l’ora del server.</item>
         <item quantity="other">L’orologio del dispositivo è indietro di %d secondi rispetto al tuo server. I codici potrebbero essere rifiutati: imposta l’ora automatica nelle impostazioni di sistema o usa l’ora del server.</item>
     </plurals>
+    <string name="activate">Attiva</string>
+    <string name="use_password">Usa la password</string>
+    <string name="lock_mode_none">Nessun blocco</string>
+    <string name="lock_mode_device">Impronta o PIN del dispositivo</string>
+    <string name="lock_mode_password">Password di Mis 2FA</string>
+    <string name="lock_mode_none_desc">Chiunque prenda il tuo telefono sbloccato può vedere i tuoi codici</string>
+    <string name="lock_mode_password_desc">I tuoi account sono cifrati con la tua password (impronta facoltativa): nemmeno un’app con accesso root può leggerli finché è bloccata. Nel frattempo la sincronizzazione attende lo sblocco.</string>
+    <string name="app_locked_password_message">Inserisci la password di Mis 2FA per vedere i tuoi codici.</string>
+    <string name="app_password_set_title">Crea la password dell’app</string>
+    <string name="app_password_set_message">Gli account di questo dispositivo saranno cifrati con questa password. Verrà richiesta ogni volta che apri Mis 2FA.</string>
+    <string name="app_password_warning">Se la dimentichi, gli account di questo dispositivo non si potranno recuperare (solo da Nextcloud o da un backup).</string>
+    <string name="app_password_change">Cambia la password dell’app</string>
+    <string name="app_password_changed">Password dell’app cambiata</string>
+    <string name="app_password_enabled">Password dell’app attivata</string>
+    <string name="app_password_disabled">Password dell’app disattivata</string>
+    <string name="app_password_confirm_title">Conferma che sei tu</string>
+    <string name="app_password_confirm_message">Inserisci la password di Mis 2FA.</string>
+    <string name="biometric_unlock">Sblocca con impronta o volto</string>
+    <string name="biometric_unlock_desc">Oltre alla password. Si disattiva da sola se viene registrata una nuova impronta.</string>
 </resources>

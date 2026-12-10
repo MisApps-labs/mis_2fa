@@ -20,6 +20,8 @@ import com.ferlagod.mis2fa.data.TokenRepository
 import com.ferlagod.mis2fa.data.backup.ImportContent
 import com.ferlagod.mis2fa.data.backup.ImportParser
 import com.ferlagod.mis2fa.data.local.AppSettings
+import com.ferlagod.mis2fa.data.local.SecureSettings
+import com.ferlagod.mis2fa.security.VaultLock
 import com.ferlagod.mis2fa.data.local.LockTimeout
 import com.ferlagod.mis2fa.data.local.SortOrder
 import com.ferlagod.mis2fa.data.local.ThemeMode
@@ -79,10 +81,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = TokenRepository.getInstance(application)
     private val syncManager = SyncManager.getInstance(application)
     private val appSettings = AppSettings.getInstance(application)
+    private val secure = SecureSettings.getInstance(application)
+    val vaultLock = VaultLock.getInstance(application)
 
     val settings = appSettings.state
     val syncState: StateFlow<SyncState> = syncManager.state
     val loadFailed: StateFlow<Boolean> = repository.loadFailed
+    /** La bóveda está cifrada con la contraseña de la app y bloqueada. */
+    val vaultLocked: StateFlow<Boolean> = repository.locked
+    val appPasswordEnabled: StateFlow<Boolean> = vaultLock.enabled
+    val biometricEnabled: StateFlow<Boolean> = vaultLock.biometric
 
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
@@ -453,6 +461,106 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         SyncWorker.cancelAll(app)
         emit(UiEvent.Text(R.string.sync_disconnected))
     }
+
+    // ------------------------------------------------------------------
+    // Contraseña de la app
+    // ------------------------------------------------------------------
+
+    /** Desbloquea la bóveda con la contraseña de la app. */
+    fun unlockWithPassword(password: String, onResult: (Boolean) -> Unit) = viewModelScope.launch {
+        _busy.value = true
+        try {
+            val ok = vaultLock.unlock(password)
+            if (ok) afterUnlock()
+            onResult(ok)
+        } finally {
+            _busy.value = false
+        }
+    }
+
+    /** Termina el desbloqueo con huella (el cifrador ya viene autorizado por BiometricPrompt). */
+    fun unlockWithCipher(cipher: javax.crypto.Cipher, onResult: (Boolean) -> Unit) = viewModelScope.launch {
+        val ok = vaultLock.finishBiometricUnlock(cipher)
+        if (ok) afterUnlock()
+        onResult(ok)
+    }
+
+    private suspend fun afterUnlock() {
+        if (repository.locked.value) {
+            repository.unlock()
+            // Lo que se cambió en otros dispositivos mientras estaba bloqueada.
+            syncNow()
+        }
+    }
+
+    /** Comprueba la contraseña de la app (para confirmar una acción delicada). */
+    fun verifyAppPassword(password: String, onResult: (Boolean) -> Unit) = viewModelScope.launch {
+        _busy.value = true
+        try {
+            onResult(vaultLock.verify(password))
+        } finally {
+            _busy.value = false
+        }
+    }
+
+    /** Cierra la bóveda (borra la clave de la memoria). */
+    fun lockVault() = viewModelScope.launch { repository.lock() }
+
+    fun enableAppPassword(password: String, onDone: () -> Unit) = viewModelScope.launch {
+        _busy.value = true
+        try {
+            val syncKey = secure.get()?.key
+            repository.enablePassword(password)
+            secure.restoreKey(syncKey)
+            appSettings.setAppLock(false)
+            emit(UiEvent.Text(R.string.app_password_enabled))
+            onDone()
+        } catch (e: Exception) {
+            Log.e(TAG, "No se pudo activar la contraseña", e)
+            emit(UiEvent.Text(R.string.error_save_failed))
+        } finally {
+            _busy.value = false
+        }
+    }
+
+    /** Quita la contraseña de la app; [deviceLock] activa a la vez el bloqueo con huella/PIN del dispositivo. */
+    fun disableAppPassword(deviceLock: Boolean) = viewModelScope.launch {
+        _busy.value = true
+        try {
+            val syncKey = secure.get()?.key
+            repository.disablePassword()
+            secure.restoreKey(syncKey)
+            appSettings.setAppLock(deviceLock)
+            emit(UiEvent.Text(R.string.app_password_disabled))
+        } catch (e: Exception) {
+            Log.e(TAG, "No se pudo desactivar la contraseña", e)
+            emit(UiEvent.Text(R.string.error_save_failed))
+        } finally {
+            _busy.value = false
+        }
+    }
+
+    fun changeAppPassword(current: String, new: String, onResult: (Boolean) -> Unit) = viewModelScope.launch {
+        _busy.value = true
+        try {
+            val ok = vaultLock.changePassword(current, new)
+            if (ok) emit(UiEvent.Text(R.string.app_password_changed))
+            onResult(ok)
+        } finally {
+            _busy.value = false
+        }
+    }
+
+    fun enableBiometric(cipher: javax.crypto.Cipher) = viewModelScope.launch {
+        try {
+            vaultLock.finishBiometricEnable(cipher)
+        } catch (e: Exception) {
+            Log.e(TAG, "No se pudo activar la huella", e)
+            emit(UiEvent.Text(R.string.error_save_failed))
+        }
+    }
+
+    fun disableBiometric() = viewModelScope.launch { vaultLock.disableBiometric() }
 
     // ------------------------------------------------------------------
     // Ajustes

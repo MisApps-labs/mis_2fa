@@ -317,4 +317,23 @@
         <item quantity="one">This device’s clock is %d second behind your server. Time-based codes may be rejected: set the time automatically in system settings or use the server time.</item>
         <item quantity="other">This device’s clock is %d seconds behind your server. Time-based codes may be rejected: set the time automatically in system settings or use the server time.</item>
     </plurals>
+    <string name="activate">Turn on</string>
+    <string name="use_password">Use password</string>
+    <string name="lock_mode_none">No lock</string>
+    <string name="lock_mode_device">Device fingerprint or PIN</string>
+    <string name="lock_mode_password">Mis 2FA password</string>
+    <string name="lock_mode_none_desc">Anyone who picks up your unlocked phone can see your codes</string>
+    <string name="lock_mode_password_desc">Your accounts are encrypted with your own password (fingerprint optional): not even an app with root access can read them while locked. While locked, sync waits until you unlock.</string>
+    <string name="app_locked_password_message">Enter your Mis 2FA password to see your codes.</string>
+    <string name="app_password_set_title">Create app password</string>
+    <string name="app_password_set_message">Your accounts on this device will be encrypted with this password. It will be asked every time you open Mis 2FA.</string>
+    <string name="app_password_warning">If you forget it, the accounts on this device cannot be recovered (only from Nextcloud or a backup).</string>
+    <string name="app_password_change">Change app password</string>
+    <string name="app_password_changed">App password changed</string>
+    <string name="app_password_enabled">App password turned on</string>
+    <string name="app_password_disabled">App password turned off</string>
+    <string name="app_password_confirm_title">Confirm it’s you</string>
+    <string name="app_password_confirm_message">Enter your Mis 2FA password.</string>
+    <string name="biometric_unlock">Unlock with fingerprint or face</string>
+    <string name="biometric_unlock_desc">As well as with the password. It turns itself off if a new fingerprint is added.</string>
 </resources>

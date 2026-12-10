@@ -9,6 +9,9 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import com.ferlagod.mis2fa.data.local.LockMode
+import android.os.Looper
+import android.os.Handler
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.View
@@ -102,12 +105,24 @@ class MainActivity : ComponentActivity() {
 
     private val viewModel: MainViewModel by viewModels { MainViewModelFactory(application) }
 
-    /** La app está tapada por la pantalla de bloqueo (huella/PIN). */
+    /** La app está tapada por la pantalla de bloqueo. */
     private var appLocked by mutableStateOf(false)
     private var pendingAction by mutableStateOf<PendingAction?>(null)
     private var authInProgress = false
     private var backgroundSince = 0L
-    private var pendingAuthCallback: ((Boolean) -> Unit)? = null
+    /** Quienes esperan el resultado de la autenticación en curso. */
+    private val pendingAuthCallbacks = mutableListOf<(Boolean) -> Unit>()
+    /** Confirmación con la contraseña de la app pendiente (cuando no se usa la huella). */
+    private var passwordConfirm by mutableStateOf<((Boolean) -> Unit)?>(null)
+    /** Diálogos de la contraseña de la app abiertos desde Ajustes. */
+    private var appPasswordDialog by mutableStateOf<AppPasswordDialog?>(null)
+
+    /** Cierra la bóveda pasado el tiempo de bloqueo aunque la app siga en segundo plano. */
+    private val backgroundLock = Handler(Looper.getMainLooper())
+    private val lockNow = Runnable {
+        appLocked = true
+        viewModel.lockVault()
+    }
 
     private val confirmCredential = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         onAuthResult(result.resultCode == Activity.RESULT_OK)
@@ -129,17 +144,23 @@ class MainActivity : ComponentActivity() {
         // defecto con las capas no fiables; esto protege también Android 8-11.
         window.decorView.filterTouchesWhenObscured = true
 
-        appLocked = savedInstanceState?.getBoolean(STATE_LOCKED) ?: lockEnabled()
+        appLocked = (savedInstanceState?.getBoolean(STATE_LOCKED) ?: lockEnabled()) || viewModel.vaultLocked.value
         if (savedInstanceState == null) handleIntent(intent)
 
         setContent {
             val settings by viewModel.settings.collectAsStateWithLifecycle()
+            val passwordEnabled by viewModel.appPasswordEnabled.collectAsStateWithLifecycle()
+            val biometricEnabled by viewModel.biometricEnabled.collectAsStateWithLifecycle()
+            val vaultLocked by viewModel.vaultLocked.collectAsStateWithLifecycle()
+            val busy by viewModel.busy.collectAsStateWithLifecycle()
             val darkTheme = when (settings.themeMode) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
             }
-            LaunchedEffect(settings.blockScreenshots, settings.appLock) { applyScreenPrivacy() }
+            LaunchedEffect(settings.blockScreenshots, settings.appLock, passwordEnabled) { applyScreenPrivacy() }
+            // La bóveda cerrada siempre se tapa (p. ej. si se cerró en segundo plano).
+            LaunchedEffect(vaultLocked) { if (vaultLocked) appLocked = true }
 
             Mis2FATheme(darkTheme = darkTheme, amoled = settings.amoled) {
                 Surface(modifier = Modifier.fillMaxSize()) {
@@ -167,23 +188,144 @@ class MainActivity : ComponentActivity() {
                                 currentLanguage = LanguageManager.current(this@MainActivity),
                                 onLanguageSelected = { LanguageManager.set(this@MainActivity, it) },
                                 isAppLockAvailable = AppLock.isAvailable(this@MainActivity),
+                                isBiometricAvailable = AppLock.isStrongBiometricAvailable(this@MainActivity),
                                 requireAuth = { onGranted -> requestUnlock { ok -> if (ok) onGranted() } },
                                 onAppLockChange = { enabled ->
                                     // Activarlo (y desactivarlo) exige autenticarse.
                                     requestUnlock { ok -> if (ok) viewModel.setAppLock(enabled) }
-                                }
+                                },
+                                onLockModeChange = ::changeLockMode,
+                                onBiometricChange = ::changeBiometric,
+                                onChangeAppPassword = { requestUnlock { ok -> if (ok) appPasswordDialog = AppPasswordDialog.CHANGE } }
                             )
                         }
                         AnimatedVisibility(visible = appLocked, enter = fadeIn(), exit = fadeOut()) {
-                            AppLockScreen(onUnlock = { requestUnlock() })
+                            AppLockScreen(
+                                onUnlock = { requestUnlock() },
+                                passwordMode = passwordEnabled,
+                                showBiometric = passwordEnabled && biometricEnabled && AppLock.isStrongBiometricAvailable(this@MainActivity),
+                                busy = busy,
+                                onPassword = { password, onResult ->
+                                    viewModel.unlockWithPassword(password) { ok ->
+                                        if (ok) appLocked = false
+                                        onResult(ok)
+                                    }
+                                }
+                            )
                         }
+                        if (!appLocked) AppPasswordDialogs(busy)
                     }
                 }
             }
         }
     }
 
-    private fun lockEnabled() = viewModel.settings.value.appLock && AppLock.isAvailable(this)
+    /** Diálogos de la contraseña de la app (crear, cambiar, confirmar). */
+    @Composable
+    private fun AppPasswordDialogs(busy: Boolean) {
+        val resources = LocalResources.current
+        var error by remember { mutableStateOf<String?>(null) }
+        passwordConfirm?.let { callback ->
+            PasswordDialog(
+                title = stringResource(R.string.app_password_confirm_title),
+                message = stringResource(R.string.app_password_confirm_message),
+                confirmLabel = stringResource(R.string.unlock),
+                busy = busy,
+                error = error,
+                onDismiss = {
+                    error = null
+                    passwordConfirm = null
+                    callback(false)
+                },
+                onConfirm = { password ->
+                    viewModel.verifyAppPassword(password) { ok ->
+                        if (ok) {
+                            error = null
+                            passwordConfirm = null
+                            callback(true)
+                        } else {
+                            error = resources.getString(R.string.error_wrong_password)
+                        }
+                    }
+                }
+            )
+        }
+        when (val dialog = appPasswordDialog) {
+            null -> Unit
+            is AppPasswordDialog.Create -> PasswordDialog(
+                title = stringResource(R.string.app_password_set_title),
+                message = stringResource(R.string.app_password_set_message),
+                confirmLabel = stringResource(R.string.activate),
+                confirm = true,
+                busy = busy,
+                warning = stringResource(R.string.app_password_warning),
+                onDismiss = { appPasswordDialog = null },
+                onConfirm = { password ->
+                    viewModel.enableAppPassword(password) {
+                        appPasswordDialog = null
+                        // Se ofrece la huella justo después, si el móvil la tiene.
+                        if (dialog.offerBiometric && AppLock.isStrongBiometricAvailable(this)) changeBiometric(true)
+                    }
+                }
+            )
+            AppPasswordDialog.CHANGE -> PasswordDialog(
+                title = stringResource(R.string.app_password_change),
+                message = null,
+                confirmLabel = stringResource(R.string.change),
+                confirm = true,
+                busy = busy,
+                error = error,
+                onDismiss = {
+                    error = null
+                    appPasswordDialog = null
+                },
+                onConfirm = {},
+                onConfirmWithCurrent = { current, new ->
+                    viewModel.changeAppPassword(current, new) { ok ->
+                        if (ok) {
+                            error = null
+                            appPasswordDialog = null
+                        } else {
+                            error = resources.getString(R.string.error_wrong_password)
+                        }
+                    }
+                }
+            )
+        }
+    }
+
+    private fun passwordMode() = viewModel.vaultLock.isEnabled
+
+    private fun lockEnabled() = passwordMode() || (viewModel.settings.value.appLock && AppLock.isAvailable(this))
+
+    /** Cambia el modo de bloqueo; siempre hay que autenticarse con el modo actual. */
+    private fun changeLockMode(target: LockMode) {
+        requestUnlock { ok ->
+            if (!ok) return@requestUnlock
+            when {
+                target == LockMode.PASSWORD -> appPasswordDialog = AppPasswordDialog.Create(offerBiometric = true)
+                passwordMode() -> viewModel.disableAppPassword(deviceLock = target == LockMode.DEVICE)
+                else -> viewModel.setAppLock(target == LockMode.DEVICE)
+            }
+        }
+    }
+
+    /** Activa o desactiva el desbloqueo con huella de la contraseña de la app. */
+    private fun changeBiometric(enabled: Boolean) {
+        if (!enabled) {
+            viewModel.disableBiometric()
+            return
+        }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+        val cipher = runCatching { viewModel.vaultLock.biometricEnableCipher() }.getOrNull() ?: return
+        AppLock.authenticateWithCipher(
+            activity = this,
+            title = getString(R.string.biometric_unlock),
+            subtitle = getString(R.string.biometric_unlock_desc),
+            negativeLabel = getString(R.string.cancel),
+            cipher = cipher
+        ) { authorized -> if (authorized != null) viewModel.enableBiometric(authorized) }
+    }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -192,11 +334,14 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        backgroundLock.removeCallbacks(lockNow)
         val timeout = viewModel.settings.value.lockTimeout.millis
         if (lockEnabled() && backgroundSince > 0 && SystemClock.elapsedRealtime() - backgroundSince >= timeout) {
             appLocked = true
+            viewModel.lockVault()
         }
         backgroundSince = 0
+        if (viewModel.vaultLocked.value) appLocked = true
         if (appLocked && lockEnabled()) requestUnlock() else appLocked = false
         // Trae los cambios de otros dispositivos al volver a la app (como mucho cada 30 s).
         viewModel.syncOnReturn()
@@ -206,8 +351,15 @@ class MainActivity : ComponentActivity() {
         super.onStop()
         if (!authInProgress) {
             backgroundSince = SystemClock.elapsedRealtime()
-            // Bloqueo inmediato: se tapa ya, para que no se vea nada al volver.
-            if (lockEnabled() && viewModel.settings.value.lockTimeout.millis == 0L) appLocked = true
+            val timeout = viewModel.settings.value.lockTimeout.millis
+            if (lockEnabled() && timeout == 0L) {
+                // Bloqueo inmediato: se tapa ya, para que no se vea nada al volver.
+                lockNow.run()
+            } else if (passwordMode()) {
+                // Con la contraseña de la app, la clave de la bóveda no se queda en memoria más
+                // de lo necesario aunque la app no vuelva al primer plano.
+                backgroundLock.postDelayed(lockNow, timeout)
+            }
         }
     }
 
@@ -217,13 +369,22 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * Pide huella/PIN. Si el dispositivo no tiene bloqueo de pantalla, se concede directamente
-     * (no hay con qué comprobarlo).
+     * Pide autenticación.
+     * - Contraseña de la app: huella ligada a la clave de la bóveda si está activada; si no (o si
+     *   se cancela), la contraseña (en la pantalla de bloqueo o en un diálogo).
+     * - Huella/PIN del dispositivo: el diálogo del sistema. Si el dispositivo no tiene bloqueo de
+     *   pantalla, se concede directamente (no hay con qué comprobarlo).
+     *
+     * Si ya hay una autenticación en curso, [callback] espera a su resultado.
      */
     private fun requestUnlock(callback: ((Boolean) -> Unit)? = null) {
+        callback?.let(pendingAuthCallbacks::add)
         if (authInProgress) return
         authInProgress = true
-        pendingAuthCallback = callback
+        if (passwordMode()) {
+            requestPasswordModeUnlock()
+            return
+        }
         val intent = AppLock.authenticate(
             activity = this,
             title = getString(R.string.app_lock_prompt_title),
@@ -233,11 +394,43 @@ class MainActivity : ComponentActivity() {
         if (intent != null) confirmCredential.launch(intent)
     }
 
+    private fun requestPasswordModeUnlock() {
+        val cipher = if (viewModel.vaultLock.biometric.value && AppLock.isStrongBiometricAvailable(this)) {
+            viewModel.vaultLock.biometricUnlockCipher()
+        } else null
+        if (cipher == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            fallBackToPassword()
+            return
+        }
+        AppLock.authenticateWithCipher(
+            activity = this,
+            title = getString(R.string.app_lock_prompt_title),
+            subtitle = getString(R.string.app_lock_prompt_subtitle),
+            negativeLabel = getString(R.string.use_password),
+            cipher = cipher
+        ) { authorized ->
+            if (authorized == null) fallBackToPassword()
+            else viewModel.unlockWithCipher(authorized) { ok -> if (ok) onAuthResult(true) else fallBackToPassword() }
+        }
+    }
+
+    /** Sin huella: con la app bloqueada, la pantalla de bloqueo ya tiene el campo; si no, un diálogo. */
+    private fun fallBackToPassword() {
+        if (appLocked) {
+            // El resultado llegará al escribir la contraseña en la pantalla de bloqueo.
+            authInProgress = false
+            pendingAuthCallbacks.clear()
+            return
+        }
+        passwordConfirm = { ok -> onAuthResult(ok) }
+    }
+
     private fun onAuthResult(success: Boolean) {
         authInProgress = false
         if (success) appLocked = false
-        pendingAuthCallback?.invoke(success)
-        pendingAuthCallback = null
+        val callbacks = pendingAuthCallbacks.toList()
+        pendingAuthCallbacks.clear()
+        callbacks.forEach { it(success) }
     }
 
     override fun onResume() {
@@ -254,8 +447,8 @@ class MainActivity : ComponentActivity() {
 
     /**
      * "Bloquear capturas" impide capturas y grabaciones. Además, la miniatura de "Recientes" se
-     * oculta también si el bloqueo con huella está activado: si no, los códigos se verían en el
-     * selector de apps aunque la app esté bloqueada.
+     * oculta también si el bloqueo está activado: si no, los códigos se verían en el selector de
+     * apps aunque la app esté bloqueada.
      */
     private fun applyScreenPrivacy() {
         val block = viewModel.settings.value.blockScreenshots
@@ -284,6 +477,12 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+/** Diálogo de la contraseña de la app abierto desde Ajustes. */
+private sealed interface AppPasswordDialog {
+    data class Create(val offerBiometric: Boolean) : AppPasswordDialog
+    data object CHANGE : AppPasswordDialog
+}
+
 @Composable
 private fun AppNavigation(
     viewModel: MainViewModel,
@@ -293,8 +492,12 @@ private fun AppNavigation(
     currentLanguage: AppLanguage,
     onLanguageSelected: (AppLanguage) -> Unit,
     isAppLockAvailable: Boolean,
+    isBiometricAvailable: Boolean,
     requireAuth: (onGranted: () -> Unit) -> Unit,
-    onAppLockChange: (Boolean) -> Unit
+    onAppLockChange: (Boolean) -> Unit,
+    onLockModeChange: (LockMode) -> Unit,
+    onBiometricChange: (Boolean) -> Unit,
+    onChangeAppPassword: () -> Unit
 ) {
     val navController = rememberNavController()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -311,6 +514,8 @@ private fun AppNavigation(
     val loadFailed by viewModel.loadFailed.collectAsStateWithLifecycle()
     val busy by viewModel.busy.collectAsStateWithLifecycle()
     val pendingImport by viewModel.pendingEncryptedImport.collectAsStateWithLifecycle()
+    val appPasswordEnabled by viewModel.appPasswordEnabled.collectAsStateWithLifecycle()
+    val biometricEnabled by viewModel.biometricEnabled.collectAsStateWithLifecycle()
 
     // Diálogos
     var qrToken by remember { mutableStateOf<Token?>(null) }
@@ -392,7 +597,8 @@ private fun AppNavigation(
                 searchQuery = searchQuery,
                 settings = settings,
                 syncState = syncState,
-                isAppLockAvailable = isAppLockAvailable,
+                // Con la contraseña de la app no se recomienda además el bloqueo del dispositivo.
+                isAppLockAvailable = isAppLockAvailable && !appPasswordEnabled,
                 loadFailed = loadFailed,
                 locked = appLocked,
                 snackbarHostState = snackbarHostState,
@@ -456,6 +662,9 @@ private fun AppNavigation(
                 accountCount = activeTokens.size,
                 busy = busy,
                 isAppLockAvailable = isAppLockAvailable,
+                appPasswordEnabled = appPasswordEnabled,
+                biometricEnabled = biometricEnabled,
+                isBiometricAvailable = isBiometricAvailable,
                 currentLanguage = currentLanguage,
                 snackbarHostState = snackbarHostState,
                 actions = SettingsActions(
@@ -465,7 +674,9 @@ private fun AppNavigation(
                     onSortOrderChange = viewModel::setSortOrder,
                     onShowAccountNameChange = viewModel::setShowAccountName,
                     onShowNextCodeChange = viewModel::setShowNextCode,
-                    onAppLockChange = onAppLockChange,
+                    onLockModeChange = onLockModeChange,
+                    onBiometricChange = onBiometricChange,
+                    onChangeAppPassword = onChangeAppPassword,
                     onLockTimeoutChange = viewModel::setLockTimeout,
                     onBlockScreenshotsChange = viewModel::setBlockScreenshots,
                     onHideCodesChange = viewModel::setHideCodes,

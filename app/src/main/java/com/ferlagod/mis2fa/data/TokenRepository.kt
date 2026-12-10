@@ -11,6 +11,8 @@ import com.ferlagod.mis2fa.data.sync.SyncMerger
 import com.ferlagod.mis2fa.model.OtpType
 import com.ferlagod.mis2fa.model.Token
 import com.ferlagod.mis2fa.model.VaultData
+import com.ferlagod.mis2fa.security.VaultLock
+import com.ferlagod.mis2fa.security.VaultLockedException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -30,6 +32,7 @@ data class AddResult(val added: Int, val duplicates: Int)
 class TokenRepository private constructor(context: Context) {
 
     private val store = VaultStore(context.applicationContext)
+    private val vaultLock = VaultLock.getInstance(context.applicationContext)
     private val mutex = Mutex()
 
     private val _vault = MutableStateFlow(VaultData())
@@ -43,6 +46,10 @@ class TokenRepository private constructor(context: Context) {
     @Volatile
     var onLocalChange: (() -> Unit)? = null
 
+    /** La bóveda está cifrada con la contraseña de la app y aún no se ha desbloqueado. */
+    private val _locked = MutableStateFlow(false)
+    val locked: StateFlow<Boolean> = _locked.asStateFlow()
+
     init {
         reload()
     }
@@ -51,6 +58,10 @@ class TokenRepository private constructor(context: Context) {
         try {
             _vault.value = store.load()
             _loadFailed.value = false
+            _locked.value = false
+        } catch (_: VaultLockedException) {
+            _vault.value = VaultData()
+            _locked.value = true
         } catch (e: Exception) {
             Log.e(TAG, "No se puede abrir la bóveda local", e)
             _loadFailed.value = true
@@ -66,6 +77,7 @@ class TokenRepository private constructor(context: Context) {
 
     private suspend fun mutate(notify: Boolean = true, block: (VaultData) -> VaultData): VaultData = mutex.withLock {
         check(!_loadFailed.value) { "La bóveda local no se puede leer" }
+        if (_locked.value) throw VaultLockedException()
         val current = _vault.value
         val next = block(current)
         if (next != current) {
@@ -131,6 +143,36 @@ class TokenRepository private constructor(context: Context) {
     suspend fun mergeFromRemote(remote: VaultData): VaultData = mutate(notify = false) { current ->
         val merged = SyncMerger.purgeTombstones(SyncMerger.merge(current, remote), System.currentTimeMillis())
         if (SyncMerger.sameContent(merged, current)) current else merged
+    }
+
+    /**
+     * Cierra la bóveda (contraseña de la app): borra de la memoria la clave y las cuentas.
+     * Sin contraseña de la app no hace nada (el bloqueo es solo de la interfaz).
+     */
+    suspend fun lock() = mutex.withLock {
+        if (!vaultLock.isEnabled) return@withLock
+        vaultLock.lock()
+        _vault.value = VaultData()
+        _locked.value = true
+    }
+
+    /** Vuelve a leer la bóveda tras desbloquear [VaultLock]. */
+    suspend fun unlock() = mutex.withLock { withContext(Dispatchers.IO) { reload() } }
+
+    /** Activa la contraseña de la app y vuelve a cifrar la bóveda y sus instantáneas. */
+    suspend fun enablePassword(password: String) = mutex.withLock {
+        check(!_loadFailed.value && !_locked.value)
+        vaultLock.enable(password)
+        withContext(Dispatchers.IO) { store.reencryptAll(_vault.value, previousKey = null, newKey = vaultLock.key()) }
+    }
+
+    /** Desactiva la contraseña de la app: la bóveda vuelve a cifrarse solo con el Keystore. */
+    suspend fun disablePassword() = mutex.withLock {
+        check(!_loadFailed.value && !_locked.value)
+        // Primero se reescribe todo sin la capa interior y después se borra la configuración: si
+        // la app se cerrara entre medias, los datos seguirían siendo legibles.
+        withContext(Dispatchers.IO) { store.reencryptAll(_vault.value, previousKey = vaultLock.key(), newKey = null) }
+        vaultLock.disable()
     }
 
     /** Copia de seguridad interna antes de una operación arriesgada. */

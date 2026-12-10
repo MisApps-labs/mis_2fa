@@ -301,4 +301,23 @@
         <item quantity="one">Die Uhr des Geräts geht %d Sekunde nach gegenüber deinem Server. Codes können abgelehnt werden: Stelle die automatische Uhrzeit in den Systemeinstellungen ein oder verwende die Serverzeit.</item>
         <item quantity="other">Die Uhr des Geräts geht %d Sekunden nach gegenüber deinem Server. Codes können abgelehnt werden: Stelle die automatische Uhrzeit in den Systemeinstellungen ein oder verwende die Serverzeit.</item>
     </plurals>
+    <string name="activate">Aktivieren</string>
+    <string name="use_password">Passwort verwenden</string>
+    <string name="lock_mode_none">Keine Sperre</string>
+    <string name="lock_mode_device">Fingerabdruck oder PIN des Geräts</string>
+    <string name="lock_mode_password">Mis-2FA-Passwort</string>
+    <string name="lock_mode_none_desc">Jeder, der dein entsperrtes Handy nimmt, kann deine Codes sehen</string>
+    <string name="lock_mode_password_desc">Deine Konten werden mit deinem eigenen Passwort verschlüsselt (Fingerabdruck optional): Solange gesperrt, kann sie nicht einmal eine App mit Root-Zugriff lesen. Die Synchronisierung wartet bis zum Entsperren.</string>
+    <string name="app_locked_password_message">Gib dein Mis-2FA-Passwort ein, um deine Codes zu sehen.</string>
+    <string name="app_password_set_title">App-Passwort erstellen</string>
+    <string name="app_password_set_message">Die Konten auf diesem Gerät werden mit diesem Passwort verschlüsselt. Es wird bei jedem Öffnen von Mis 2FA abgefragt.</string>
+    <string name="app_password_warning">Wenn du es vergisst, lassen sich die Konten auf diesem Gerät nicht wiederherstellen (nur aus Nextcloud oder einer Sicherung).</string>
+    <string name="app_password_change">App-Passwort ändern</string>
+    <string name="app_password_changed">App-Passwort geändert</string>
+    <string name="app_password_enabled">App-Passwort aktiviert</string>
+    <string name="app_password_disabled">App-Passwort deaktiviert</string>
+    <string name="app_password_confirm_title">Bestätige, dass du es bist</string>
+    <string name="app_password_confirm_message">Gib dein Mis-2FA-Passwort ein.</string>
+    <string name="biometric_unlock">Mit Fingerabdruck oder Gesicht entsperren</string>
+    <string name="biometric_unlock_desc">Zusätzlich zum Passwort. Wird automatisch deaktiviert, wenn ein neuer Fingerabdruck hinzugefügt wird.</string>
 </resources>
