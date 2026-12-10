@@ -473,8 +473,10 @@ private fun AppNavigation(
                         viewModel.connect(server, user, appPassword, master, onResult)
                     },
                     onReenterPassword = { passwordError = null; showReenterPassword = true },
-                    onChangePassword = { passwordError = null; showChangePassword = true },
-                    onDisconnect = viewModel::disconnect,
+                    // Cambiar la contraseña maestra o desconectar afecta a todos los dispositivos:
+                    // se exige autenticarse (y, para cambiarla, la contraseña actual).
+                    onChangePassword = { requireAuth { passwordError = null; showChangePassword = true } },
+                    onDisconnect = { requireAuth { viewModel.disconnect() } },
                     onSyncNow = viewModel::syncNow,
                     onExportEncrypted = { uri -> passwordError = null; pendingExportUri = uri },
                     onExportPlain = viewModel::exportPlain,
@@ -567,8 +569,9 @@ private fun AppNavigation(
             error = passwordError,
             warning = stringResource(R.string.master_password_warning),
             onDismiss = { showChangePassword = false },
-            onConfirm = { password ->
-                viewModel.changeMasterPassword(password) { error ->
+            onConfirm = {},
+            onConfirmWithCurrent = { current, password ->
+                viewModel.changeMasterPassword(current, password) { error ->
                     if (error == null) {
                         showChangePassword = false
                         scope.launch { snackbarHostState.showSnackbar(resources.getString(R.string.password_changed)) }

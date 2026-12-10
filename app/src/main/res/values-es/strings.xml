@@ -309,4 +309,6 @@
         <item quantity="many">Se buscarán los iconos de %d cuentas en la web de cada servicio (deducida del nombre del servicio). Cada web verá tu dirección IP; no se envía nada de tus cuentas.</item>
         <item quantity="other">Se buscarán los iconos de %d cuentas en la web de cada servicio (deducida del nombre del servicio). Cada web verá tu dirección IP; no se envía nada de tus cuentas.</item>
     </plurals>
+    <string name="password_current">Contraseña actual</string>
+    <string name="password_new">Contraseña nueva</string>
 </resources>

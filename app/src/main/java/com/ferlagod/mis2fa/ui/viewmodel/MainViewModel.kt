@@ -436,10 +436,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         connect(creds.serverUrl, creds.username, creds.appPassword, masterPassword, onResult)
     }
 
-    fun changeMasterPassword(newPassword: String, onResult: (SyncError?) -> Unit) = viewModelScope.launch {
+    fun changeMasterPassword(currentPassword: String, newPassword: String, onResult: (SyncError?) -> Unit) = viewModelScope.launch {
         _busy.value = true
         try {
-            syncManager.changePassword(newPassword)
+            syncManager.changePassword(currentPassword, newPassword)
             onResult(null)
         } catch (e: SyncException) {
             onResult(e.error)

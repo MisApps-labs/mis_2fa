@@ -56,6 +56,8 @@ import com.ferlagod.mis2fa.util.QrCodes
  *
  * @param confirm pide escribirla dos veces y exige una longitud mínima (para contraseñas nuevas).
  * @param error mensaje de error a mostrar (p. ej. "Contraseña incorrecta").
+ * @param onConfirmWithCurrent si no es null, pide además la contraseña actual (para cambiarla)
+ *   y se llama con (actual, nueva) en lugar de [onConfirm].
  */
 @Composable
 fun PasswordDialog(
@@ -67,18 +69,22 @@ fun PasswordDialog(
     confirm: Boolean = false,
     busy: Boolean = false,
     error: String? = null,
-    warning: String? = null
+    warning: String? = null,
+    onConfirmWithCurrent: ((current: String, new: String) -> Unit)? = null
 ) {
+    val askCurrent = onConfirmWithCurrent != null
+    var current by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var repeat by remember { mutableStateOf("") }
     var tried by remember { mutableStateOf(false) }
     val tooShort = confirm && password.length < CryptoManager.MIN_PASSWORD_LENGTH
     val mismatch = confirm && password != repeat
-    val valid = password.isNotEmpty() && !tooShort && !mismatch
+    val valid = password.isNotEmpty() && !tooShort && !mismatch && (!askCurrent || current.isNotEmpty())
 
     fun submit() {
         tried = true
-        if (valid && !busy) onConfirm(password)
+        if (!valid || busy) return
+        if (onConfirmWithCurrent != null) onConfirmWithCurrent(current, password) else onConfirm(password)
     }
 
     AlertDialog(
@@ -91,13 +97,25 @@ fun PasswordDialog(
                 if (warning != null) {
                     Text(warning, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                 }
+                if (askCurrent) {
+                    PasswordField(
+                        value = current,
+                        onValueChange = { current = it },
+                        label = stringResource(R.string.password_current),
+                        isError = (tried && current.isEmpty()) || error != null,
+                        supportingText = error,
+                        imeAction = ImeAction.Next,
+                        onImeAction = {},
+                        enabled = !busy
+                    )
+                }
                 PasswordField(
                     value = password,
                     onValueChange = { password = it },
-                    label = stringResource(R.string.password),
-                    isError = (tried && (password.isEmpty() || tooShort)) || error != null,
+                    label = stringResource(if (askCurrent) R.string.password_new else R.string.password),
+                    isError = (tried && (password.isEmpty() || tooShort)) || (error != null && !askCurrent),
                     supportingText = when {
-                        error != null -> error
+                        error != null && !askCurrent -> error
                         tried && tooShort -> pluralStringResource(R.plurals.error_password_short, CryptoManager.MIN_PASSWORD_LENGTH, CryptoManager.MIN_PASSWORD_LENGTH)
                         else -> null
                     },

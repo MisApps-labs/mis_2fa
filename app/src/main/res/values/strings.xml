@@ -304,4 +304,6 @@
         <item quantity="one">The icon of %d account will be looked up on its service’s website (guessed from the service name). Each website will see your IP address; nothing about your accounts is sent.</item>
         <item quantity="other">The icons of %d accounts will be looked up on each service’s website (guessed from the service name). Each website will see your IP address; nothing about your accounts is sent.</item>
     </plurals>
+    <string name="password_current">Current password</string>
+    <string name="password_new">New password</string>
 </resources>

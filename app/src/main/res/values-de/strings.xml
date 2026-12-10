@@ -288,4 +288,6 @@
         <item quantity="one">Das Symbol von %d Konto wird auf der Website seines Dienstes gesucht (aus dem Dienstnamen abgeleitet). Jede Website sieht deine IP-Adresse; von deinen Konten wird nichts gesendet.</item>
         <item quantity="other">Die Symbole von %d Konten werden auf der Website des jeweiligen Dienstes gesucht (aus dem Dienstnamen abgeleitet). Jede Website sieht deine IP-Adresse; von deinen Konten wird nichts gesendet.</item>
     </plurals>
+    <string name="password_current">Aktuelles Passwort</string>
+    <string name="password_new">Neues Passwort</string>
 </resources>

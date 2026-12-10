@@ -297,4 +297,6 @@
         <item quantity="many">Le icone di %d account saranno cercate sul sito di ciascun servizio (dedotto dal nome del servizio). Ogni sito vedrà il tuo indirizzo IP; nulla dei tuoi account viene inviato.</item>
         <item quantity="other">Le icone di %d account saranno cercate sul sito di ciascun servizio (dedotto dal nome del servizio). Ogni sito vedrà il tuo indirizzo IP; nulla dei tuoi account viene inviato.</item>
     </plurals>
+    <string name="password_current">Password attuale</string>
+    <string name="password_new">Nuova password</string>
 </resources>

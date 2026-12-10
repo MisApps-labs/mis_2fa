@@ -23,7 +23,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import com.ferlagod.mis2fa.security.CryptoManager
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.IOException
+import java.security.MessageDigest
 import javax.crypto.SecretKey
 
 /** Motivo de un fallo de sincronización (la interfaz lo traduce a un texto). */
@@ -184,7 +188,8 @@ class SyncManager private constructor(context: Context) {
      *
      * @throws SyncException
      */
-    suspend fun changePassword(newPassword: String) {
+    suspend fun changePassword(currentPassword: String, newPassword: String) {
+        if (!verifyCurrentPassword(currentPassword)) throw SyncException(SyncError.WRONG_PASSWORD)
         val first = sync()
         if (first !is SyncState.Success) throw SyncException((first as? SyncState.Failed)?.error ?: SyncError.UNKNOWN)
         mutex.withLock {
@@ -204,6 +209,21 @@ class SyncManager private constructor(context: Context) {
                 _state.value = SyncState.Success(System.currentTimeMillis())
             } catch (e: Exception) {
                 throw SyncException(map(e), e)
+            }
+        }
+    }
+
+    /**
+     * Comprueba la contraseña maestra actual sin tocar la red: deriva la clave con el salt y las
+     * iteraciones guardados y la compara (en tiempo constante) con la clave guardada.
+     */
+    suspend fun verifyCurrentPassword(password: String): Boolean {
+        val config = secure.get() ?: return false
+        val stored = config.key?.encoded ?: return false
+        val salt = config.salt ?: return false
+        return withContext(Dispatchers.Default) {
+            CryptoManager.passwordVariants(password).any { variant ->
+                MessageDigest.isEqual(CryptoManager.deriveKey(variant, salt, config.iterations).encoded, stored)
             }
         }
     }
