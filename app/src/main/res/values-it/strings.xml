@@ -330,4 +330,5 @@
     <string name="biometric_unlock">Sblocca con impronta o volto</string>
     <string name="biometric_unlock_desc">Oltre alla password. Si disattiva da sola se viene registrata una nuova impronta.</string>
     <string name="sync_rollback_warning">Il tuo server Nextcloud ha restituito una copia della cassaforte più vecchia dell’ultima vista da questo dispositivo (backup ripristinato o manomissione). Non si è perso nulla: è stata riparata con gli account di questo dispositivo.</string>
+    <string name="warning_secret_short">Questa chiave è molto corta (meno di 80 bit). Controlla di averla copiata per intero.</string>
 </resources>

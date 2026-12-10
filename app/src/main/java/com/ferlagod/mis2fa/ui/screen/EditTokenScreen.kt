@@ -73,6 +73,7 @@ import com.ferlagod.mis2fa.model.OtpAlgorithm
 import com.ferlagod.mis2fa.model.OtpType
 import com.ferlagod.mis2fa.model.Token
 import com.ferlagod.mis2fa.otp.Base32
+import com.ferlagod.mis2fa.ui.theme.warningTextColor
 import com.ferlagod.mis2fa.util.ForceSecureScreen
 import com.ferlagod.mis2fa.otp.OtpGenerator
 import com.ferlagod.mis2fa.ui.components.READABLE_MAX_WIDTH
@@ -243,10 +244,18 @@ fun EditTokenScreen(
                 ),
                 isError = (triedSave || secret.length > 4) && !secretValid,
                 supportingText = {
+                    val showError = (triedSave || secret.length > 4) && !secretValid
+                    // Clave válida pero muy corta: suele ser una clave copiada a medias.
+                    val weak = !showError && secretValid && Token.isWeakSecret(secret)
                     Text(
                         stringResource(
-                            if ((triedSave || secret.length > 4) && !secretValid) R.string.error_secret_invalid else R.string.field_secret_help
-                        )
+                            when {
+                                showError -> R.string.error_secret_invalid
+                                weak -> R.string.warning_secret_short
+                                else -> R.string.field_secret_help
+                            }
+                        ),
+                        color = if (weak) warningTextColor() else androidx.compose.ui.graphics.Color.Unspecified
                     )
                 },
                 trailingIcon = {

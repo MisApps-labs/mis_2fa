@@ -50,4 +50,11 @@ class TokenJsonTest {
         assertEquals(null, parse().icon)
         assertEquals(null, parse("icon" to "A".repeat(Token.MAX_ICON_CHARS + 1)).icon)
     }
+
+    @Test
+    fun shortSecretsAreFlagged() {
+        org.junit.Assert.assertTrue(Token.isWeakSecret("JBSWY3DP")) // 40 bits
+        org.junit.Assert.assertFalse(Token.isWeakSecret("JBSWY3DPEHPK3PXP")) // 80 bits
+        org.junit.Assert.assertFalse(Token.isWeakSecret("no-es-base32!"))
+    }
 }

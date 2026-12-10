@@ -93,6 +93,18 @@ data class Token(
         const val STEAM_DIGITS = 5
         val DIGITS_RANGE = 4..10
         val PERIOD_RANGE = 5..300
+        /**
+         * Por debajo de esto se avisa de que la clave parece incompleta. La RFC 4226 pide al menos
+         * 128 bits (recomienda 160), pero muchos servicios usan 80 (16 caracteres Base32).
+         */
+        const val MIN_SECRET_BITS = 80
+
+        /** La clave es válida pero tan corta que probablemente se copió a medias. */
+        fun isWeakSecret(secret: String): Boolean {
+            val bytes = Base32.decodeOrNull(secret) ?: return false
+            return bytes.isNotEmpty() && bytes.size * 8 < MIN_SECRET_BITS
+        }
+
         /** Tamaño máximo (en Base64) de un icono guardado. */
         const val MAX_ICON_CHARS = 64 * 1024
 

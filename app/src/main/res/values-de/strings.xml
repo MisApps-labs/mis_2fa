@@ -321,4 +321,5 @@
     <string name="biometric_unlock">Mit Fingerabdruck oder Gesicht entsperren</string>
     <string name="biometric_unlock_desc">Zusätzlich zum Passwort. Wird automatisch deaktiviert, wenn ein neuer Fingerabdruck hinzugefügt wird.</string>
     <string name="sync_rollback_warning">Dein Nextcloud-Server hat eine ältere Kopie des Tresors geliefert als die zuletzt von diesem Gerät gesehene (wiederhergestellte Sicherung oder Manipulation). Nichts ging verloren: Sie wurde mit den Konten dieses Geräts repariert.</string>
+    <string name="warning_secret_short">Dieser Schlüssel ist sehr kurz (weniger als 80 Bit). Prüfe, ob du ihn vollständig kopiert hast.</string>
 </resources>

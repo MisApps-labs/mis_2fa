@@ -342,4 +342,5 @@
     <string name="biometric_unlock">Desbloquear con huella o cara</string>
     <string name="biometric_unlock_desc">Además de con la contraseña. Se desactiva sola si se registra una huella nueva.</string>
     <string name="sync_rollback_warning">Tu servidor Nextcloud ha devuelto una copia de la bóveda más antigua que la última que vio este dispositivo (una copia restaurada o una manipulación). No se ha perdido nada: se ha reparado con las cuentas de este dispositivo.</string>
+    <string name="warning_secret_short">Esta clave es muy corta (menos de 80 bits). Comprueba que la has copiado entera.</string>
 </resources>
