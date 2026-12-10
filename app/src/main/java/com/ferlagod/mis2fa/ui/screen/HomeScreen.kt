@@ -208,6 +208,23 @@ fun HomeScreen(
         }
     }
 
+    // HOTP: el código solo se muestra al generarlo (y durante un minuto), nunca uno ya gastado.
+    // Solo en memoria: al cerrar la app o bloquearla desaparece.
+    var hotpCodes by remember { mutableStateOf(emptyMap<String, String>()) }
+    fun generateHotp(token: Token) {
+        val key = Base32.decodeOrNull(token.secret)?.takeIf { it.isNotEmpty() } ?: return
+        val code = OtpGenerator.code(token, 0L, key)
+        hotpCodes = hotpCodes + (token.id to code)
+        // El contador guardado pasa a ser el del siguiente código sin usar.
+        actions.onIncrementCounter(token.id)
+        actions.onCopy(token, code)
+        scope.launch {
+            delay(HOTP_VISIBLE_MS)
+            if (hotpCodes[token.id] == code) hotpCodes = hotpCodes - token.id
+        }
+    }
+    LaunchedEffect(locked) { if (locked) hotpCodes = emptyMap() }
+
     fun reveal(id: String) {
         revealed = revealed + id
         scope.launch {
@@ -353,7 +370,8 @@ fun HomeScreen(
                             actions.onCopy(token, code)
                         },
                         onLongClick = { menuTokenId = token.id },
-                        onIncrementCounter = { actions.onIncrementCounter(token.id) },
+                        hotpCode = hotpCodes[token.id],
+                        onGenerateHotp = { generateHotp(token) },
                         modifier = Modifier
                             .widthIn(max = READABLE_MAX_WIDTH)
                             .animateItem()
@@ -394,6 +412,7 @@ fun HomeScreen(
     }
 }
 
+private const val HOTP_VISIBLE_MS = 60_000L
 private const val REVEAL_MS = 15_000L
 
 /** "Tu reloj va 42 s adelantado…" a partir del desfase servidor − dispositivo. */
@@ -562,7 +581,8 @@ private fun TokenCard(
     hidden: Boolean,
     onClick: (code: String) -> Unit,
     onLongClick: () -> Unit,
-    onIncrementCounter: () -> Unit,
+    hotpCode: String?,
+    onGenerateHotp: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val haptics = LocalHapticFeedback.current
@@ -580,7 +600,13 @@ private fun TokenCard(
     val expiring by remember(token.period, isTimeBased) {
         derivedStateOf { isTimeBased && OtpGenerator.millisRemaining(now.value, token.period) <= 5_000 }
     }
-    val code = remember(token, step) { OtpGenerator.code(token, step * token.period * 1000L, key) }
+    // En HOTP, hasta pulsar "generar" no hay código que enseñar (el del contador actual aún no se ha usado).
+    val code = if (isTimeBased) {
+        remember(token, step) { OtpGenerator.code(token, step * token.period * 1000L, key) }
+    } else {
+        hotpCode
+    }
+    val placeholder = remember(token.digits) { "•".repeat(token.digits) }
     val nextCode = remember(token, step) {
         if (isTimeBased) OtpGenerator.nextCode(token, step * token.period * 1000L, key) else null
     }
@@ -597,7 +623,7 @@ private fun TokenCard(
         modifier = modifier
             .fillMaxWidth()
             .semantics(mergeDescendants = true) {
-                contentDescription = "${token.displayName}, ${if (hidden) "" else code.toList().joinToString(" ")}"
+                contentDescription = "${token.displayName}, ${if (hidden || code == null) "" else code.toList().joinToString(" ")}"
                 onLongClick(label = moreLabel) { onLongClick(); true }
             }
     ) {
@@ -605,7 +631,7 @@ private fun TokenCard(
             modifier = Modifier
                 .combinedClickable(
                     onClickLabel = copyLabel,
-                    onClick = { onClick(code) },
+                    onClick = { if (code != null) onClick(code) else onGenerateHotp() },
                     onLongClick = {
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                         onLongClick()
@@ -638,9 +664,13 @@ private fun TokenCard(
                 }
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = if (hidden) maskFor(code) else OtpGenerator.format(code),
+                    text = when {
+                        code == null -> maskFor(placeholder)
+                        hidden -> maskFor(code)
+                        else -> OtpGenerator.format(code)
+                    },
                     style = CodeTextStyle,
-                    color = codeColor
+                    color = if (code == null) MaterialTheme.colorScheme.onSurfaceVariant else codeColor
                 )
             }
             Spacer(modifier = Modifier.width(8.dp))
@@ -656,7 +686,7 @@ private fun TokenCard(
                         )
                     }
                 } else {
-                    IconButton(onClick = onIncrementCounter) {
+                    IconButton(onClick = onGenerateHotp) {
                         Icon(Icons.Rounded.Refresh, contentDescription = stringResource(R.string.cd_next_hotp), tint = MaterialTheme.colorScheme.primary)
                     }
                 }
