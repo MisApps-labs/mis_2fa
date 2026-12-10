@@ -66,7 +66,6 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -82,8 +81,12 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.TopAppBar
 import com.ferlagod.mis2fa.data.local.SortOrder
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
@@ -104,7 +107,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -185,7 +187,6 @@ fun HomeScreen(
     tags: List<String> = emptyList(),
     selectedTag: String? = null
 ) {
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
     val listState = rememberLazyListState()
     var showAddSheet by rememberSaveable { mutableStateOf(false) }
     var menuTokenId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -218,18 +219,26 @@ fun HomeScreen(
     val syncing = syncState is SyncState.Syncing
     val syncConfigured = syncState !is SyncState.NotConfigured
 
+    // Una sola cuenta tras buscar: Intro copia su código directamente.
+    fun copySingleResult() {
+        val token = tokens.singleOrNull() ?: return
+        val key = Base32.decodeOrNull(token.secret)?.takeIf { it.isNotEmpty() } ?: return
+        if (token.type == OtpType.HOTP) return
+        actions.onCopy(token, OtpGenerator.code(token, now.longValue, key))
+    }
+
     Scaffold(
         topBar = {
-            LargeTopAppBar(
+            // Barra compacta: deja más pantalla para los códigos.
+            TopAppBar(
                 title = {
-                    // Logo discreto junto al nombre; el mismo título se usa plegado y desplegado.
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Image(
                             painter = painterResource(R.drawable.ic_logo_round),
                             contentDescription = null,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
-                                .size(32.dp)
+                                .size(30.dp)
                                 .clip(CircleShape)
                                 .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f), CircleShape)
                         )
@@ -246,25 +255,40 @@ fun HomeScreen(
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background,
                     scrolledContainerColor = MaterialTheme.colorScheme.background
-                ),
-                scrollBehavior = scrollBehavior
+                )
             )
         },
-        floatingActionButton = {
+        bottomBar = {
+            // Búsqueda y "Añadir" abajo, donde llega el pulgar con el móvil en una mano.
             if (totalCount > 0 && !loadFailed) {
-                ExtendedFloatingActionButton(
-                    onClick = { showAddSheet = true },
-                    icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
-                    text = { Text(stringResource(R.string.add_account)) },
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                    expanded = !listState.canScrollBackward
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.background)
+                        .navigationBarsPadding()
+                        .imePadding()
+                        .padding(horizontal = 16.dp, vertical = 10.dp)
+                ) {
+                    SearchField(
+                        query = searchQuery,
+                        onChange = actions.onSearchQueryChange,
+                        onSearch = ::copySingleResult,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    FloatingActionButton(
+                        onClick = { showAddSheet = true },
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    ) {
+                        Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.add_account))
+                    }
+                }
             }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        containerColor = MaterialTheme.colorScheme.background,
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
+        containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         PullToRefreshBox(
             isRefreshing = syncing,
@@ -280,7 +304,7 @@ fun HomeScreen(
             }
             LazyColumn(
                 state = listState,
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.fillMaxSize()
@@ -306,7 +330,6 @@ fun HomeScreen(
                             loadFailed = loadFailed,
                             actions = actions
                         )
-                        if (totalCount > 3) SearchField(searchQuery, actions.onSearchQueryChange)
                         if (tags.isNotEmpty()) TagFilterRow(tags, selectedTag, actions.onTagSelected)
                     }
                 }
@@ -503,7 +526,7 @@ private fun TagFilterRow(tags: List<String>, selected: String?, onSelect: (Strin
 }
 
 @Composable
-private fun SearchField(query: String, onChange: (String) -> Unit) {
+private fun SearchField(query: String, onChange: (String) -> Unit, onSearch: () -> Unit, modifier: Modifier = Modifier) {
     TextField(
         value = query,
         onValueChange = onChange,
@@ -518,14 +541,15 @@ private fun SearchField(query: String, onChange: (String) -> Unit) {
         },
         singleLine = true,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        shape = RoundedCornerShape(14.dp),
+        keyboardActions = KeyboardActions(onSearch = { onSearch() }),
+        shape = RoundedCornerShape(28.dp),
         colors = TextFieldDefaults.colors(
             focusedContainerColor = MaterialTheme.colorScheme.surface,
             unfocusedContainerColor = MaterialTheme.colorScheme.surface,
             focusedIndicatorColor = MaterialTheme.colorScheme.background.copy(alpha = 0f),
             unfocusedIndicatorColor = MaterialTheme.colorScheme.background.copy(alpha = 0f)
         ),
-        modifier = Modifier.fillMaxWidth()
+        modifier = modifier
     )
 }
 
