@@ -64,6 +64,8 @@ data class AppSettingsState(
     val showNextCode: Boolean = true,
     /** Muestra el nombre de la cuenta debajo del emisor. */
     val showAccountName: Boolean = true,
+    /** Tarjetas más bajas para ver más cuentas a la vez. */
+    val compactMode: Boolean = false,
     /** Segundos tras los que se borra el portapapeles (0 = nunca). */
     val clipboardClearSeconds: Int = 30,
     /** Avisos de [Hints] que el usuario ya ha cerrado. */
@@ -119,6 +121,7 @@ class AppSettings private constructor(context: Context) {
         hideCodes = prefs.getBoolean(KEY_HIDE_CODES, false),
         showNextCode = prefs.getBoolean(KEY_SHOW_NEXT, true),
         showAccountName = prefs.getBoolean(KEY_SHOW_ACCOUNT, true),
+        compactMode = prefs.getBoolean(KEY_COMPACT, false),
         clipboardClearSeconds = prefs.getInt(KEY_CLIPBOARD_CLEAR, 30),
         dismissedHints = prefs.getStringSet(KEY_DISMISSED_HINTS, null)?.toSet().orEmpty(),
         onboardingDone = prefs.getBoolean(KEY_ONBOARDING_DONE, false),
@@ -146,6 +149,7 @@ class AppSettings private constructor(context: Context) {
     fun setBlockScreenshots(enabled: Boolean) = update { putBoolean(KEY_BLOCK_SCREENSHOTS, enabled) }
     fun setHideCodes(enabled: Boolean) = update { putBoolean(KEY_HIDE_CODES, enabled) }
     fun setShowNextCode(enabled: Boolean) = update { putBoolean(KEY_SHOW_NEXT, enabled) }
+    fun setCompactMode(enabled: Boolean) = update { putBoolean(KEY_COMPACT, enabled) }
     fun setShowAccountName(enabled: Boolean) = update { putBoolean(KEY_SHOW_ACCOUNT, enabled) }
     fun setClipboardClearSeconds(seconds: Int) = update { putInt(KEY_CLIPBOARD_CLEAR, seconds) }
 
@@ -189,6 +193,7 @@ class AppSettings private constructor(context: Context) {
         private const val KEY_BLOCK_SCREENSHOTS = "block_screenshots"
         private const val KEY_HIDE_CODES = "hide_codes"
         private const val KEY_SHOW_NEXT = "show_next_code"
+        private const val KEY_COMPACT = "compact_mode"
         private const val KEY_SHOW_ACCOUNT = "show_account_name"
         private const val KEY_CLIPBOARD_CLEAR = "clipboard_clear_seconds"
         private const val KEY_DISMISSED_HINTS = "dismissed_hints"

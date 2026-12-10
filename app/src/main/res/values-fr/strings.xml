@@ -364,4 +364,6 @@
     <string name="torch_on">Allumer la lampe</string>
     <string name="torch_off">Éteindre la lampe</string>
     <string name="show_next_code_desc">Affiché pendant les 10 dernières secondes du code actuel</string>
+    <string name="compact_mode">Mode compact</string>
+    <string name="compact_mode_desc">Cartes plus petites pour voir plus de comptes à la fois</string>
 </resources>

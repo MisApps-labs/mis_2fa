@@ -648,6 +648,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun setBlockScreenshots(enabled: Boolean) = appSettings.setBlockScreenshots(enabled)
     fun setHideCodes(enabled: Boolean) = appSettings.setHideCodes(enabled)
     fun setShowNextCode(enabled: Boolean) = appSettings.setShowNextCode(enabled)
+    fun setCompactMode(enabled: Boolean) = appSettings.setCompactMode(enabled)
     fun setShowAccountName(enabled: Boolean) = appSettings.setShowAccountName(enabled)
     fun setClipboardClearSeconds(seconds: Int) = appSettings.setClipboardClearSeconds(seconds)
     fun dismissHint(key: String) = appSettings.dismissHint(key)

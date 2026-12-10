@@ -356,4 +356,6 @@
     <string name="torch_on">Taschenlampe einschalten</string>
     <string name="torch_off">Taschenlampe ausschalten</string>
     <string name="show_next_code_desc">Wird in den letzten 10 Sekunden des aktuellen Codes angezeigt</string>
+    <string name="compact_mode">Kompakter Modus</string>
+    <string name="compact_mode_desc">Kleinere Karten, um mehr Konten auf einmal zu sehen</string>
 </resources>

@@ -692,6 +692,7 @@ private fun AppNavigation(
                     onSortOrderChange = viewModel::setSortOrder,
                     onShowAccountNameChange = viewModel::setShowAccountName,
                     onShowNextCodeChange = viewModel::setShowNextCode,
+                    onCompactModeChange = viewModel::setCompactMode,
                     onLockModeChange = onLockModeChange,
                     onBiometricChange = onBiometricChange,
                     onChangeAppPassword = onChangeAppPassword,

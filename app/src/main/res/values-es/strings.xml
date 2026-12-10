@@ -376,4 +376,6 @@
     <string name="torch_on">Encender la linterna</string>
     <string name="torch_off">Apagar la linterna</string>
     <string name="show_next_code_desc">Aparece en los últimos 10 segundos del código actual</string>
+    <string name="compact_mode">Modo compacto</string>
+    <string name="compact_mode_desc">Tarjetas más bajas para ver más cuentas a la vez</string>
 </resources>

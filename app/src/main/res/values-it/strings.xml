@@ -364,4 +364,6 @@
     <string name="torch_on">Accendi la torcia</string>
     <string name="torch_off">Spegni la torcia</string>
     <string name="show_next_code_desc">Compare negli ultimi 10 secondi del codice attuale</string>
+    <string name="compact_mode">Modalità compatta</string>
+    <string name="compact_mode_desc">Schede più piccole per vedere più account insieme</string>
 </resources>

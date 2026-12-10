@@ -57,6 +57,7 @@ import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.ScreenLockPortrait
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.Upcoming
+import androidx.compose.material.icons.rounded.ViewAgenda
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.AlertDialog
@@ -140,6 +141,7 @@ class SettingsActions(
     val onSortOrderChange: (SortOrder) -> Unit,
     val onShowAccountNameChange: (Boolean) -> Unit,
     val onShowNextCodeChange: (Boolean) -> Unit,
+    val onCompactModeChange: (Boolean) -> Unit,
     val onLockModeChange: (LockMode) -> Unit,
     val onBiometricChange: (Boolean) -> Unit,
     val onChangeAppPassword: () -> Unit,
@@ -397,6 +399,14 @@ fun SettingsScreen(
                     subtitle = stringResource(R.string.show_next_code_desc),
                     checked = settings.showNextCode,
                     onCheckedChange = actions.onShowNextCodeChange
+                )
+                SettingsDivider()
+                SwitchRow(
+                    icon = Icons.Rounded.ViewAgenda,
+                    title = stringResource(R.string.compact_mode),
+                    subtitle = stringResource(R.string.compact_mode_desc),
+                    checked = settings.compactMode,
+                    onCheckedChange = actions.onCompactModeChange
                 )
                 SettingsDivider()
                 ChoiceRow(

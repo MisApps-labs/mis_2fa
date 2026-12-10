@@ -372,4 +372,6 @@
     <string name="torch_on">Turn on flashlight</string>
     <string name="torch_off">Turn off flashlight</string>
     <string name="show_next_code_desc">Shown during the last 10 seconds of the current code</string>
+    <string name="compact_mode">Compact mode</string>
+    <string name="compact_mode_desc">Smaller cards to see more accounts at once</string>
 </resources>

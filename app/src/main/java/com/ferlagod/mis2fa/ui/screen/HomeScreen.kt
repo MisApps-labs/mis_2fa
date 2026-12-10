@@ -118,6 +118,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -233,6 +234,11 @@ fun HomeScreen(
         }
     }
 
+    // Si todas las cuentas por tiempo cambian a la vez, basta un anillo arriba en vez de uno por tarjeta.
+    val sharedPeriod = remember(tokens) {
+        tokens.filter { it.type != OtpType.HOTP }.map { it.period }.distinct().singleOrNull()
+    }
+
     val syncing = syncState is SyncState.Syncing
     val syncConfigured = syncState !is SyncState.NotConfigured
 
@@ -264,6 +270,9 @@ fun HomeScreen(
                     }
                 },
                 actions = {
+                    if (sharedPeriod != null) {
+                        CountdownRing(period = sharedPeriod, now = now, modifier = Modifier.padding(horizontal = 8.dp))
+                    }
                     if (syncConfigured) SyncStatusButton(syncState, onClick = actions.onSync, onError = actions.onOpenSettings)
                     IconButton(onClick = actions.onOpenSettings) {
                         Icon(Icons.Rounded.Settings, contentDescription = stringResource(R.string.settings_title))
@@ -322,7 +331,7 @@ fun HomeScreen(
             LazyColumn(
                 state = listState,
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(if (settings.compactMode) 6.dp else 10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.fillMaxSize()
             ) {
@@ -370,6 +379,7 @@ fun HomeScreen(
                             actions.onCopy(token, code)
                         },
                         onLongClick = { menuTokenId = token.id },
+                        showRing = sharedPeriod == null,
                         hotpCode = hotpCodes[token.id],
                         onGenerateHotp = { generateHotp(token) },
                         modifier = Modifier
@@ -412,6 +422,7 @@ fun HomeScreen(
     }
 }
 
+private val CompactCodeTextStyle = CodeTextStyle.copy(fontSize = 24.sp, lineHeight = 28.sp)
 private const val NEXT_CODE_WINDOW_MS = 10_000L
 private const val HOTP_VISIBLE_MS = 60_000L
 private const val REVEAL_MS = 15_000L
@@ -582,6 +593,7 @@ private fun TokenCard(
     hidden: Boolean,
     onClick: (code: String) -> Unit,
     onLongClick: () -> Unit,
+    showRing: Boolean,
     hotpCode: String?,
     onGenerateHotp: () -> Unit,
     modifier: Modifier = Modifier
@@ -620,6 +632,7 @@ private fun TokenCard(
     val nextSoon by remember(token.period, isTimeBased) {
         derivedStateOf { isTimeBased && OtpGenerator.millisRemaining(now.value, token.period) <= NEXT_CODE_WINDOW_MS }
     }
+    val compact = settings.compactMode
     val copyLabel = stringResource(R.string.cd_copy_code)
     val moreLabel = stringResource(R.string.cd_more_options)
 
@@ -643,11 +656,11 @@ private fun TokenCard(
                         onLongClick()
                     }
                 )
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(horizontal = 16.dp, vertical = if (compact) 8.dp else 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            TokenAvatar(token.displayName, icon = token.icon)
-            Spacer(modifier = Modifier.width(14.dp))
+            TokenAvatar(token.displayName, icon = token.icon, size = if (compact) 34.dp else 44.dp)
+            Spacer(modifier = Modifier.width(if (compact) 12.dp else 14.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     SingleLine(
@@ -661,30 +674,30 @@ private fun TokenCard(
                         Icon(Icons.Rounded.PushPin, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp))
                     }
                 }
-                if (settings.showAccountName && token.account.isNotBlank() && token.issuer.isNotBlank()) {
+                if (!compact && settings.showAccountName && token.account.isNotBlank() && token.issuer.isNotBlank()) {
                     SingleLine(
                         text = token.account,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Spacer(modifier = Modifier.height(2.dp))
+                if (!compact) Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = when {
                         code == null -> maskFor(placeholder)
                         hidden -> maskFor(code)
                         else -> OtpGenerator.format(code)
                     },
-                    style = CodeTextStyle,
+                    style = if (compact) CompactCodeTextStyle else CodeTextStyle,
                     color = if (code == null) MaterialTheme.colorScheme.onSurfaceVariant else codeColor
                 )
             }
             Spacer(modifier = Modifier.width(8.dp))
             Column(horizontalAlignment = Alignment.End) {
                 if (isTimeBased) {
-                    CountdownRing(period = token.period, now = now)
+                    if (showRing) CountdownRing(period = token.period, now = now)
                     if (settings.showNextCode && nextCode != null && nextSoon) {
-                        Spacer(modifier = Modifier.height(8.dp))
+                        if (showRing) Spacer(modifier = Modifier.height(if (compact) 4.dp else 8.dp))
                         Text(
                             text = if (hidden) maskFor(nextCode) else OtpGenerator.format(nextCode),
                             style = MaterialTheme.typography.labelMedium,
