@@ -642,6 +642,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setThemeMode(mode: ThemeMode) = appSettings.setThemeMode(mode)
     fun setAmoled(enabled: Boolean) = appSettings.setAmoled(enabled)
+    fun setDynamicColor(enabled: Boolean) = appSettings.setDynamicColor(enabled)
     fun setSortOrder(order: SortOrder) = appSettings.setSortOrder(order)
     fun setAppLock(enabled: Boolean) = appSettings.setAppLock(enabled)
     fun setLockTimeout(timeout: LockTimeout) = appSettings.setLockTimeout(timeout)

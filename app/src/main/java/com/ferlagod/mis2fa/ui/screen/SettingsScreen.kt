@@ -32,6 +32,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import android.os.Build
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Sort
@@ -57,6 +58,7 @@ import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.ScreenLockPortrait
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.Upcoming
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.ViewAgenda
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Button
@@ -138,6 +140,7 @@ class SettingsActions(
     val onBack: () -> Unit,
     val onThemeChange: (ThemeMode) -> Unit,
     val onAmoledChange: (Boolean) -> Unit,
+    val onDynamicColorChange: (Boolean) -> Unit,
     val onSortOrderChange: (SortOrder) -> Unit,
     val onShowAccountNameChange: (Boolean) -> Unit,
     val onShowNextCodeChange: (Boolean) -> Unit,
@@ -384,6 +387,16 @@ fun SettingsScreen(
                     checked = settings.amoled,
                     onCheckedChange = actions.onAmoledChange
                 )
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    SettingsDivider()
+                    SwitchRow(
+                        icon = Icons.Rounded.Palette,
+                        title = stringResource(R.string.dynamic_color),
+                        subtitle = stringResource(R.string.dynamic_color_desc),
+                        checked = settings.dynamicColor,
+                        onCheckedChange = actions.onDynamicColorChange
+                    )
+                }
                 SettingsDivider()
                 SwitchRow(
                     icon = Icons.Rounded.Badge,

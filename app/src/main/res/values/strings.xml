@@ -374,4 +374,6 @@
     <string name="show_next_code_desc">Shown during the last 10 seconds of the current code</string>
     <string name="compact_mode">Compact mode</string>
     <string name="compact_mode_desc">Smaller cards to see more accounts at once</string>
+    <string name="dynamic_color">Wallpaper colours</string>
+    <string name="dynamic_color_desc">Use Material You colours instead of the app’s own</string>
 </resources>

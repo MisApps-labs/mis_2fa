@@ -358,4 +358,6 @@
     <string name="show_next_code_desc">Wird in den letzten 10 Sekunden des aktuellen Codes angezeigt</string>
     <string name="compact_mode">Kompakter Modus</string>
     <string name="compact_mode_desc">Kleinere Karten, um mehr Konten auf einmal zu sehen</string>
+    <string name="dynamic_color">Hintergrundfarben</string>
+    <string name="dynamic_color_desc">Material-You-Farben statt der App-Farben verwenden</string>
 </resources>

@@ -5,9 +5,12 @@
 package com.ferlagod.mis2fa.ui.theme
 
 import android.app.Activity
+import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -15,6 +18,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -118,9 +122,25 @@ val CodeTextStyle = TextStyle(
 fun Mis2FATheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     amoled: Boolean = false,
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
+    val context = LocalContext.current
     val colorScheme = when {
+        // Material You: colores del fondo de pantalla; el modo AMOLED sigue mandando el fondo negro.
+        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> when {
+            !darkTheme -> dynamicLightColorScheme(context)
+            amoled -> dynamicDarkColorScheme(context).copy(
+                background = BackgroundAmoled,
+                surface = SurfaceAmoled,
+                surfaceVariant = SurfaceVariantAmoled,
+                surfaceContainerLowest = BackgroundAmoled,
+                surfaceContainerLow = SurfaceAmoled,
+                surfaceContainer = SurfaceVariantAmoled,
+                surfaceContainerHigh = SurfaceVariantAmoled
+            )
+            else -> dynamicDarkColorScheme(context)
+        }
         !darkTheme -> LightColorScheme
         amoled -> AmoledColorScheme
         else -> DarkColorScheme

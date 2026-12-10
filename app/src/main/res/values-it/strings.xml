@@ -366,4 +366,6 @@
     <string name="show_next_code_desc">Compare negli ultimi 10 secondi del codice attuale</string>
     <string name="compact_mode">Modalità compatta</string>
     <string name="compact_mode_desc">Schede più piccole per vedere più account insieme</string>
+    <string name="dynamic_color">Colori dello sfondo</string>
+    <string name="dynamic_color_desc">Usa i colori di Material You invece di quelli dell’app</string>
 </resources>

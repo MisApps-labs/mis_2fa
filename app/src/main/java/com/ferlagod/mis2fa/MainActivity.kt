@@ -166,7 +166,7 @@ class MainActivity : ComponentActivity() {
             // La bóveda cerrada siempre se tapa (p. ej. si se cerró en segundo plano).
             LaunchedEffect(vaultLocked) { if (vaultLocked) appLocked = true }
 
-            Mis2FATheme(darkTheme = darkTheme, amoled = settings.amoled) {
+            Mis2FATheme(darkTheme = darkTheme, amoled = settings.amoled, dynamicColor = settings.dynamicColor) {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     val focusManager = LocalFocusManager.current
                     // Al bloquear, ningún campo de debajo debe seguir recibiendo lo que se teclee.
@@ -689,6 +689,7 @@ private fun AppNavigation(
                     onBack = { navController.popBackStack() },
                     onThemeChange = viewModel::setThemeMode,
                     onAmoledChange = viewModel::setAmoled,
+                    onDynamicColorChange = viewModel::setDynamicColor,
                     onSortOrderChange = viewModel::setSortOrder,
                     onShowAccountNameChange = viewModel::setShowAccountName,
                     onShowNextCodeChange = viewModel::setShowNextCode,
