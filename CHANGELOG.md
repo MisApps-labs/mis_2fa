@@ -6,6 +6,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ### Corregido
 - La app no se bloqueaba si se salía de ella con el diálogo «Confirma que eres tú» abierto: al volver se veían los códigos.
+- Si la app se bloqueaba durante la primera subida a Nextcloud (o si el fichero del servidor había desaparecido), se subía una bóveda vacía y se daba por sincronizada.
 
 ## [1.0.0] - Sin publicar
 

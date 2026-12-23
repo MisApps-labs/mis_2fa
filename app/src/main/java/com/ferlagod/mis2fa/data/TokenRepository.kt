@@ -71,6 +71,18 @@ class TokenRepository private constructor(context: Context) {
 
     fun snapshot(): VaultData = _vault.value
 
+    /**
+     * Contenido para subirlo al servidor. A diferencia de [snapshot], nunca devuelve la bóveda
+     * vacía que queda en memoria al bloquear: subirla dejaría la copia del servidor sin cuentas.
+     *
+     * @throws VaultLockedException si la app está bloqueada.
+     */
+    suspend fun snapshotForSync(): VaultData = mutex.withLock {
+        check(!_loadFailed.value) { "La bóveda local no se puede leer" }
+        if (_locked.value) throw VaultLockedException()
+        _vault.value
+    }
+
     fun find(id: String): Token? = _vault.value.tokens.firstOrNull { it.id == id }
 
     /**

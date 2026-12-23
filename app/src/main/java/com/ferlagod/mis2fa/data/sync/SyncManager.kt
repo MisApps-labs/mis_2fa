@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import com.ferlagod.mis2fa.security.CryptoManager
+import com.ferlagod.mis2fa.security.VaultLockedException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
@@ -147,12 +148,16 @@ class SyncManager private constructor(context: Context) {
         if (config.keyLocked || repository.locked.value) return@withLock _state.value
         val key = config.key ?: return@withLock SyncState.Failed(SyncError.PASSWORD_CHANGED).also { _state.value = it }
         if (repository.loadFailed.value) return@withLock SyncState.Failed(SyncError.LOCAL_UNREADABLE).also { _state.value = it }
+        val previous = _state.value.takeIf { it !is SyncState.Syncing } ?: SyncState.Idle
         _state.value = SyncState.Syncing
         val result = try {
             syncOnce(client(config.credentials), config, key)
             val now = System.currentTimeMillis()
             secure.setLastSync(now)
             SyncState.Success(now)
+        } catch (_: VaultLockedException) {
+            // La app se bloqueó a mitad: no es un error, se sincroniza al desbloquear.
+            previous
         } catch (e: Exception) {
             Log.w(TAG, "Sincronización fallida", e)
             val error = map(e)
@@ -172,8 +177,9 @@ class SyncManager private constructor(context: Context) {
                 if (remote == null) {
                     // Primera subida, o el fichero desapareció del servidor: se recrea con lo local.
                     val salt = config.salt ?: throw SyncException(SyncError.PASSWORD_CHANGED)
-                    val revision = maxOf(repository.snapshot().revision, config.lastRevision) + 1
-                    val content = VaultCodec.encode(VaultCodec.FORMAT_SYNC, repository.snapshot().copy(revision = revision), key, salt, config.iterations)
+                    val local = repository.snapshotForSync()
+                    val revision = maxOf(local.revision, config.lastRevision) + 1
+                    val content = VaultCodec.encode(VaultCodec.FORMAT_SYNC, local.copy(revision = revision), key, salt, config.iterations)
                     client.upload(FILE_NAME, content, ifNoneMatch = true)
                     secure.setLastRevision(revision)
                     return
