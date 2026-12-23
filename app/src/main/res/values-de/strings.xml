@@ -243,6 +243,7 @@
     <string name="sync_error_auth">Benutzer oder App-Passwort falsch</string>
     <string name="sync_error_network">Keine Verbindung zum Server</string>
     <string name="sync_error_path">Server nicht gefunden. Prüfe Adresse und Benutzer.</string>
+    <string name="sync_error_redirect">Der Server leitet auf eine andere Adresse um. Prüfe die Adresse oder ob eine andere Anmeldeseite vor Nextcloud geschaltet ist.</string>
     <string name="sync_error_wrong_password">Falsches Master-Passwort</string>
     <string name="sync_error_password_changed">Das Master-Passwort wurde auf einem anderen Gerät geändert</string>
     <string name="sync_error_remote_corrupt">Die Sicherung auf dem Server ist unlesbar. Sie wurde nicht verändert.</string>

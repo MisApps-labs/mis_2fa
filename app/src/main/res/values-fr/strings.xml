@@ -249,6 +249,7 @@
     <string name="sync_error_auth">Utilisateur ou mot de passe d\'application incorrect</string>
     <string name="sync_error_network">Pas de connexion au serveur</string>
     <string name="sync_error_path">Serveur introuvable. Vérifiez l\'adresse et l\'utilisateur.</string>
+    <string name="sync_error_redirect">Le serveur redirige vers une autre adresse. Vérifiez l’adresse ou si une autre page de connexion précède Nextcloud.</string>
     <string name="sync_error_wrong_password">Mot de passe maître incorrect</string>
     <string name="sync_error_password_changed">Le mot de passe maître a été modifié sur un autre appareil</string>
     <string name="sync_error_remote_corrupt">La sauvegarde du serveur est illisible. Elle n\'a pas été modifiée.</string>

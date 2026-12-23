@@ -4,10 +4,12 @@
 
 package com.ferlagod.mis2fa.data.remote
 
+import com.ferlagod.mis2fa.data.local.SecureSettings
 import com.ferlagod.mis2fa.util.TrustedClock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.Credentials
+import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -34,6 +36,9 @@ class WebDavInvalidUrlException(url: String) : WebDavException(0, "URL no válid
 
 /** 412: el fichero remoto cambió desde la última lectura (control de concurrencia optimista). */
 class WebDavPreconditionFailedException : WebDavException(412, "El fichero cambió en el servidor")
+
+/** 3xx: el servidor manda a otra dirección. No se sigue, para no enviar allí las credenciales. */
+class WebDavRedirectException(code: Int) : WebDavException(code, "El servidor redirige a otra dirección ($code)")
 
 /** El fichero remoto supera [WebDavClient.MAX_DOWNLOAD_BYTES]: no es una bóveda de Mis 2FA. */
 class WebDavTooLargeException : WebDavException(413, "El fichero del servidor es demasiado grande")
@@ -69,6 +74,8 @@ class WebDavClient(
          * servidor (o un fichero ajeno) y cargarlo entero en memoria podría cerrar la app.
          */
         const val MAX_DOWNLOAD_BYTES = 5L * 1024 * 1024
+        private const val MAX_STATUS_BYTES = 64L * 1024
+        private const val MAX_REDIRECTS = 5
         private val XML = "application/xml; charset=utf-8".toMediaType()
         private const val PROPFIND_BODY = """<?xml version="1.0" encoding="utf-8" ?>
 <d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/><d:getetag/></d:prop></d:propfind>"""
@@ -121,6 +128,51 @@ class WebDavClient(
                 }
             }
 
+        /**
+         * Dirección definitiva del servidor siguiendo sus redirecciones (a `www.`, a `/nextcloud`…).
+         * Se pregunta **sin credenciales** y solo se aceptan destinos HTTPS. Se prueba con
+         * `status.php`, que existe en todo Nextcloud y ownCloud, y con la portada.
+         *
+         * @return [serverUrl] tal cual si no se encuentra nada mejor.
+         */
+        suspend fun resolveServerUrl(serverUrl: String, http: OkHttpClient = sharedHttpClient): String = withContext(Dispatchers.IO) {
+            if (serverUrl.contains("/remote.php/")) return@withContext serverUrl
+            if (isNextcloud(serverUrl, http)) return@withContext serverUrl
+            for (path in listOf("/status.php", "/")) {
+                val target = finalUrl(serverUrl.trimEnd('/') + path, http) ?: continue
+                val server = SecureSettings.normalizeServerUrl(target) ?: continue
+                if (server != serverUrl && isNextcloud(server, http)) return@withContext server
+            }
+            serverUrl
+        }
+
+        private fun plainGet(url: HttpUrl) = Request.Builder().url(url).header("User-Agent", USER_AGENT).build()
+
+        private fun isNextcloud(serverUrl: String, http: OkHttpClient): Boolean {
+            val url = "${serverUrl.trimEnd('/')}/status.php".toHttpUrlOrNull() ?: throw WebDavInvalidUrlException(serverUrl)
+            return http.newCall(plainGet(url)).execute().use { response ->
+                response.isSuccessful && runCatching { JSONObject(response.peekBody(MAX_STATUS_BYTES).string()).has("installed") }.getOrDefault(false)
+            }
+        }
+
+        /** Sigue a mano las redirecciones de [start]; null si pasan por HTTP, fallan o son demasiadas. */
+        private fun finalUrl(start: String, http: OkHttpClient): String? {
+            var url = start.toHttpUrlOrNull() ?: return null
+            repeat(MAX_REDIRECTS) {
+                val next = try {
+                    http.newCall(plainGet(url)).execute().use { response ->
+                        if (!response.isRedirect) return url.toString()
+                        response.header("Location")?.let(url::resolve)
+                    }
+                } catch (_: IOException) {
+                    null
+                } ?: return null
+                if (url.isHttps && !next.isHttps) return null
+                url = next
+            }
+            return null
+        }
+
         fun normalizeEtag(raw: String?): String? {
             if (raw.isNullOrBlank()) return null
             // Apache añade "-gzip" (o "-br") al comprimir, pero no lo reconoce en If-Match: enviado
@@ -135,6 +187,7 @@ class WebDavClient(
         .header("User-Agent", USER_AGENT)
 
     private fun Response.throwIfAuthError() {
+        if (isRedirect) throw WebDavRedirectException(code)
         if (code == 401 || code == 403) throw WebDavAuthException(code)
     }
 

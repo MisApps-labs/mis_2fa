@@ -19,6 +19,7 @@ import com.ferlagod.mis2fa.data.remote.WebDavException
 import com.ferlagod.mis2fa.data.remote.WebDavInvalidUrlException
 import com.ferlagod.mis2fa.data.remote.WebDavPathNotFoundException
 import com.ferlagod.mis2fa.data.remote.WebDavPreconditionFailedException
+import com.ferlagod.mis2fa.data.remote.WebDavRedirectException
 import com.ferlagod.mis2fa.data.remote.WebDavTooLargeException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -45,6 +46,8 @@ enum class SyncError {
     NETWORK,
     /** La dirección del servidor o el usuario no son correctos. */
     PATH_NOT_FOUND,
+    /** El servidor redirige a otra dirección. */
+    REDIRECT,
     /** La contraseña maestra no abre la bóveda del servidor. */
     WRONG_PASSWORD,
     /** La contraseña maestra se cambió en otro dispositivo: hay que volver a escribirla. */
@@ -117,10 +120,11 @@ class SyncManager private constructor(context: Context) {
      * @throws SyncException
      */
     suspend fun connect(serverUrl: String, username: String, appPassword: String, masterPassword: String) {
-        val server = SecureSettings.normalizeServerUrl(serverUrl) ?: throw SyncException(SyncError.HTTPS_REQUIRED)
+        val typed = SecureSettings.normalizeServerUrl(serverUrl) ?: throw SyncException(SyncError.HTTPS_REQUIRED)
         mutex.withLock {
             _state.value = SyncState.Syncing
             try {
+                val server = WebDavClient.resolveServerUrl(typed)
                 val user = username.trim()
                 val pass = appPassword.trim()
                 val userId = if (server.contains("/remote.php/dav/files/")) null
@@ -382,6 +386,7 @@ class SyncManager private constructor(context: Context) {
         is NewerVaultVersionException -> SyncError.REMOTE_NEWER
         is InvalidVaultFileException -> SyncError.REMOTE_CORRUPT
         is WebDavAuthException -> SyncError.AUTH
+        is WebDavRedirectException -> SyncError.REDIRECT
         is WebDavPathNotFoundException -> SyncError.PATH_NOT_FOUND
         is WebDavInvalidUrlException -> SyncError.PATH_NOT_FOUND
         is WebDavPreconditionFailedException -> SyncError.SERVER

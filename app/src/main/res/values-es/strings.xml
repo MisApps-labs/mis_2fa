@@ -260,6 +260,7 @@
     <string name="sync_error_auth">Usuario o contraseña de aplicación incorrectos</string>
     <string name="sync_error_network">Sin conexión con el servidor</string>
     <string name="sync_error_path">No se encuentra el servidor. Revisa la dirección y el usuario.</string>
+    <string name="sync_error_redirect">El servidor redirige a otra dirección. Revisa la dirección o si hay otra página de acceso delante de Nextcloud.</string>
     <string name="sync_error_wrong_password">Contraseña maestra incorrecta</string>
     <string name="sync_error_password_changed">La contraseña maestra se ha cambiado en otro dispositivo</string>
     <string name="sync_error_remote_corrupt">No se puede leer la copia del servidor. No se ha modificado.</string>

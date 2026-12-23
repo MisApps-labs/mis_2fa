@@ -11,6 +11,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 - Al conectar con la dirección WebDAV que muestra Nextcloud (`…/dav/files/usuario/`), la bóveda se guardaba fuera de la carpeta `Mis2FA` y no se sincronizaba con los demás dispositivos. También se aceptan direcciones copiadas del navegador. Quien ya se conectó así debe desconectar y volver a conectar.
 - Hacer dos cambios seguidos o bloquear la app durante una sincronización mostraba un falso «No se ha podido sincronizar».
 - Con servidores Apache que comprimen las respuestas (ETag terminado en `-gzip`), los cambios no se subían nunca.
+- Si la dirección escrita redirige a otra (a `www.` o a `/nextcloud`), se usa la definitiva en lugar de dar un error genérico; la comprobación se hace sin enviar las credenciales. Si la redirección aparece más tarde, el error lo explica.
 
 ## [1.0.0] - Sin publicar
 
