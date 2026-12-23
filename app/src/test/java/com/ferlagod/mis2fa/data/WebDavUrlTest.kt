@@ -6,6 +6,7 @@ package com.ferlagod.mis2fa.data
 
 import com.ferlagod.mis2fa.data.local.NextcloudCredentials
 import com.ferlagod.mis2fa.data.local.SecureSettings
+import com.ferlagod.mis2fa.data.remote.WebDavClient
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -60,6 +61,14 @@ class WebDavUrlTest {
         }
         assertEquals("https://login.example.org", SecureSettings.normalizeServerUrl("login.example.org/login"))
         assertEquals("https://example.org:8443", SecureSettings.normalizeServerUrl("https://example.org:8443/index.php/apps/files"))
+    }
+
+    @Test
+    fun etagSuffixesAddedByCompressionAreRemoved() {
+        for (raw in listOf("\"abc123\"", "W/\"abc123\"", "\"abc123-gzip\"", "\"abc123-br\"")) {
+            assertEquals(raw, "abc123", WebDavClient.normalizeEtag(raw))
+        }
+        assertNull(WebDavClient.normalizeEtag("\"\""))
     }
 
     @Test

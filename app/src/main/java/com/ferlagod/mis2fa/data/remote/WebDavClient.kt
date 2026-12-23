@@ -14,6 +14,8 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
+import okio.GzipSource
+import okio.buffer
 import org.json.JSONObject
 import java.io.IOException
 import java.util.concurrent.TimeUnit
@@ -121,7 +123,9 @@ class WebDavClient(
 
         fun normalizeEtag(raw: String?): String? {
             if (raw.isNullOrBlank()) return null
-            return raw.trim().removePrefix("W/").trim('"').takeIf { it.isNotBlank() }
+            // Apache añade "-gzip" (o "-br") al comprimir, pero no lo reconoce en If-Match: enviado
+            // tal cual, cada subida daría 412.
+            return raw.trim().removePrefix("W/").trim('"').removeSuffix("-gzip").removeSuffix("-br").takeIf { it.isNotBlank() }
         }
     }
 
@@ -157,7 +161,12 @@ class WebDavClient(
 
     /** Descarga un fichero con su ETag; null si no existe. */
     suspend fun download(name: String): RemoteFile? = withContext(Dispatchers.IO) {
-        http.newCall(request(fileUrl(name)).get().header("Cache-Control", "no-cache").build()).execute().use { response ->
+        val request = request(fileUrl(name)).get()
+            .header("Cache-Control", "no-cache")
+            // Sin comprimir: el contenido cifrado no se reduce y la compresión altera el ETag.
+            .header("Accept-Encoding", "identity")
+            .build()
+        http.newCall(request).execute().use { response ->
             response.throwIfAuthError()
             if (response.code == 404) return@withContext null
             if (!response.isSuccessful) throw WebDavException(response.code, "Error al descargar $name (${response.code})")
@@ -167,7 +176,9 @@ class WebDavClient(
             val body = response.body ?: return@withContext RemoteFile(ByteArray(0), null, offset)
             if (body.contentLength() > MAX_DOWNLOAD_BYTES) throw WebDavTooLargeException()
             // contentLength puede ser -1 (chunked): se lee como mucho un byte más del límite.
-            val source = body.source()
+            // Algún proxy comprime aunque se le pida que no.
+            val gzip = response.header("Content-Encoding").equals("gzip", ignoreCase = true)
+            val source = if (gzip) GzipSource(body.source()).buffer() else body.source()
             source.request(MAX_DOWNLOAD_BYTES + 1)
             if (source.buffer.size > MAX_DOWNLOAD_BYTES) throw WebDavTooLargeException()
             RemoteFile(source.buffer.readByteArray(), normalizeEtag(response.header("OC-ETag") ?: response.header("ETag")), offset)
