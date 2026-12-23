@@ -234,14 +234,35 @@ class SecureSettings private constructor(context: Context) {
             return "$server/remote.php/dav/files/$user/$REMOTE_FOLDER/"
         }
 
+        private const val DAV_FILES = "/remote.php/dav/files/"
+
+        /** Partes de una dirección de Nextcloud que no son la del servidor. */
+        private val SERVER_PATH_ENDS = listOf("/remote.php", "/index.php", "/status.php", "/apps/")
+
         /**
          * Normaliza la dirección del servidor. Solo se admite HTTPS: devuelve null si es HTTP.
+         *
+         * - Copiada del navegador (`…/index.php/apps/files`, `…/login`): queda la del servidor.
+         * - La dirección WebDAV que muestra Nextcloud (`…/dav/files/<usuario>/`) es la raíz de los
+         *   ficheros del usuario: se le añade [REMOTE_FOLDER]. Si no, la bóveda quedaría fuera de
+         *   la carpeta y no se vería desde un dispositivo conectado con la dirección normal.
+         * - Una subcarpeta WebDAV (`…/dav/files/<usuario>/Otra`) se respeta: la eligió el usuario.
          */
         fun normalizeServerUrl(input: String): String? {
             val trimmed = input.trim().trimEnd('/')
             if (trimmed.isEmpty()) return null
             if (trimmed.startsWith("http://", ignoreCase = true)) return null
-            return if (trimmed.startsWith("https://", ignoreCase = true)) trimmed else "https://$trimmed"
+            val url = (if (trimmed.startsWith("https://", ignoreCase = true)) trimmed else "https://$trimmed")
+                .substringBefore('?').substringBefore('#').trimEnd('/')
+            val filesAt = url.indexOf(DAV_FILES)
+            if (filesAt >= 0) {
+                val folders = url.substring(filesAt + DAV_FILES.length).split('/').filter { it.isNotBlank() }
+                return if (folders.size == 1) "$url/$REMOTE_FOLDER" else url
+            }
+            // La ruta empieza tras "https://servidor".
+            val pathAt = url.indexOf('/', "https://".length).takeIf { it >= 0 } ?: return url
+            val end = SERVER_PATH_ENDS.map { url.indexOf(it, pathAt) }.filter { it >= 0 }.minOrNull() ?: url.length
+            return url.substring(0, end).removeSuffix("/login").trimEnd('/')
         }
     }
 }

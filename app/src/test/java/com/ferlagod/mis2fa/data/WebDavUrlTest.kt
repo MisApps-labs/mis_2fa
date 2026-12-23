@@ -37,6 +37,32 @@ class WebDavUrlTest {
     }
 
     @Test
+    fun personalWebDavRootUsesTheAppFolder() {
+        // Es la dirección que muestra Nextcloud en Archivos → Ajustes.
+        val pasted = SecureSettings.normalizeServerUrl("https://cloud.example.org/remote.php/dav/files/ana/")!!
+        val typed = SecureSettings.normalizeServerUrl("cloud.example.org")!!
+        assertEquals(
+            SecureSettings.webDavRootUrl(NextcloudCredentials(typed, "ana", "x")),
+            SecureSettings.webDavRootUrl(NextcloudCredentials(pasted, "ana", "x"))
+        )
+    }
+
+    @Test
+    fun chosenWebDavSubfolderIsRespected() {
+        val url = "https://cloud.example.org/remote.php/dav/files/ana/Otra"
+        assertEquals(url, SecureSettings.normalizeServerUrl("$url/"))
+    }
+
+    @Test
+    fun addressesCopiedFromTheBrowserAreCleaned() {
+        for (path in listOf("/index.php/apps/files/?dir=/", "/apps/dashboard/", "/login", "/index.php/login", "/remote.php/webdav/", "/remote.php/dav", "/#x")) {
+            assertEquals(path, "https://example.org/nextcloud", SecureSettings.normalizeServerUrl("https://example.org/nextcloud$path"))
+        }
+        assertEquals("https://login.example.org", SecureSettings.normalizeServerUrl("login.example.org/login"))
+        assertEquals("https://example.org:8443", SecureSettings.normalizeServerUrl("https://example.org:8443/index.php/apps/files"))
+    }
+
+    @Test
     fun onlyHttpsIsAccepted() {
         assertNull(SecureSettings.normalizeServerUrl("http://cloud.example.org"))
         assertEquals("https://cloud.example.org", SecureSettings.normalizeServerUrl(" cloud.example.org/ "))
