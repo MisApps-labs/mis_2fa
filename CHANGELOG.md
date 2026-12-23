@@ -9,6 +9,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 - Si la app se bloqueaba durante la primera subida a Nextcloud (o si el fichero del servidor había desaparecido), se subía una bóveda vacía y se daba por sincronizada.
 - Con la contraseña de la app, un cambio hecho justo antes de bloquearse no se subía hasta el siguiente desbloqueo. Ahora se deja cifrado con la contraseña maestra y se sube con la app bloqueada (salvo que otro dispositivo haya cambiado algo: entonces se fusiona al desbloquear).
 - Al conectar con la dirección WebDAV que muestra Nextcloud (`…/dav/files/usuario/`), la bóveda se guardaba fuera de la carpeta `Mis2FA` y no se sincronizaba con los demás dispositivos. También se aceptan direcciones copiadas del navegador. Quien ya se conectó así debe desconectar y volver a conectar.
+- Hacer dos cambios seguidos o bloquear la app durante una sincronización mostraba un falso «No se ha podido sincronizar».
 
 ## [1.0.0] - Sin publicar
 

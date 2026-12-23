@@ -30,6 +30,7 @@ import com.ferlagod.mis2fa.security.VaultLock
 import com.ferlagod.mis2fa.security.VaultLockedException
 import com.ferlagod.mis2fa.model.VaultData
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
@@ -138,6 +139,9 @@ class SyncManager private constructor(context: Context) {
                 }
                 // Copia interna antes de mezclar con el servidor por primera vez.
                 repository.snapshotNow()
+            } catch (e: CancellationException) {
+                _state.value = initialState()
+                throw e
             } catch (e: Exception) {
                 _state.value = if (secure.isConfigured()) SyncState.Failed(map(e)) else SyncState.NotConfigured
                 throw SyncException(map(e), e)
@@ -164,6 +168,10 @@ class SyncManager private constructor(context: Context) {
         } catch (_: VaultLockedException) {
             // La app se bloqueó a mitad: no es un error, se sincroniza al desbloquear.
             previous
+        } catch (e: CancellationException) {
+            // Un cambio posterior la sustituye por otra (o el sistema la ha parado): no es un error.
+            _state.value = previous
+            throw e
         } catch (e: Exception) {
             Log.w(TAG, "Sincronización fallida", e)
             val error = map(e)
@@ -311,12 +319,17 @@ class SyncManager private constructor(context: Context) {
                 val (newKey, salt, iterations) = VaultCodec.newKey(newPassword)
                 val revision = maxOf(merged.revision, config.lastRevision) + 1
                 val content = VaultCodec.encode(VaultCodec.FORMAT_SYNC, merged.copy(revision = revision), newKey, salt, iterations)
-                val etag = replace(client, remote, content)
-                secure.setLastRevision(revision)
-                secure.save(config.credentials, newKey, salt, iterations)
-                finishSync(merged, etag)
+                // Una vez subida hay que guardar la clave nueva aunque se cierre la pantalla.
+                withContext(NonCancellable) {
+                    val etag = replace(client, remote, content)
+                    secure.setLastRevision(revision)
+                    secure.save(config.credentials, newKey, salt, iterations)
+                    finishSync(merged, etag)
+                }
                 secure.setLastSync(System.currentTimeMillis())
                 _state.value = SyncState.Success(System.currentTimeMillis())
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 throw SyncException(map(e), e)
             }
