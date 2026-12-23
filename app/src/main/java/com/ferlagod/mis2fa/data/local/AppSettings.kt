@@ -46,6 +46,8 @@ object Hints {
 
 private const val DAY_MS = 24L * 60 * 60 * 1000
 const val BACKUP_REMINDER_DAYS = 30L
+/** Días sin conseguir sincronizar tras los que Nextcloud deja de contar como copia. */
+const val SYNC_STALE_DAYS = 7L
 private const val BACKUP_SNOOZE_DAYS = 14L
 
 /** Preferencias de la app que no son secretas. */
@@ -85,12 +87,17 @@ data class AppSettingsState(
     /** El recordatorio de copia no se muestra hasta este momento. */
     val backupReminderSnoozedUntil: Long = 0L
 ) {
+    /** La sincronización falla y la última correcta ([lastSync], 0 = nunca) queda ya lejos. */
+    fun syncStale(now: Long, failing: Boolean, lastSync: Long): Boolean =
+        failing && now - lastSync > SYNC_STALE_DAYS * DAY_MS
+
     /**
-     * Toca recordar una copia: sin Nextcloud, las cuentas solo están en este dispositivo. Se avisa
+     * Toca recordar una copia: sin Nextcloud (o si lleva días fallando, ver
+     * [syncStale]), las cuentas pueden estar solo en este dispositivo. Se avisa
      * si nunca se ha exportado una o si la última tiene más de [BACKUP_REMINDER_DAYS] días.
      */
-    fun backupReminderDue(now: Long, syncConfigured: Boolean, accounts: Int): Boolean =
-        !syncConfigured && accounts > 0 && now >= backupReminderSnoozedUntil &&
+    fun backupReminderDue(now: Long, syncWorking: Boolean, accounts: Int): Boolean =
+        !syncWorking && accounts > 0 && now >= backupReminderSnoozedUntil &&
             (lastBackupAt == 0L || now - lastBackupAt > BACKUP_REMINDER_DAYS * DAY_MS)
 
     /** El reloj del dispositivo va desfasado según una medida reciente. */

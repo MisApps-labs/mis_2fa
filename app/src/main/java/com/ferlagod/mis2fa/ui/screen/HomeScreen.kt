@@ -186,6 +186,8 @@ fun HomeScreen(
     snackbarHostState: SnackbarHostState,
     actions: HomeActions,
     rollbackDetected: Boolean = false,
+    /** Última sincronización correcta (0 = nunca). */
+    lastSync: Long = 0L,
     tags: List<String> = emptyList(),
     selectedTag: String? = null
 ) {
@@ -366,6 +368,7 @@ fun HomeScreen(
                             totalCount = totalCount,
                             settings = settings,
                             syncState = syncState,
+                            lastSync = lastSync,
                             isAppLockAvailable = isAppLockAvailable,
                             loadFailed = loadFailed,
                             actions = actions
@@ -480,6 +483,7 @@ private fun Banners(
     totalCount: Int,
     settings: AppSettingsState,
     syncState: SyncState,
+    lastSync: Long,
     isAppLockAvailable: Boolean,
     loadFailed: Boolean,
     actions: HomeActions
@@ -521,13 +525,17 @@ private fun Banners(
             onAction = actions.onFixClock
         )
     }
-    // Sin Nextcloud ni copia reciente, perder el móvil es perder las cuentas.
-    val backupDue = settings.backupReminderDue(System.currentTimeMillis(), syncState !is SyncState.NotConfigured, totalCount) &&
+    // Sin Nextcloud (o fallando desde hace días) ni copia reciente, perder el móvil es perder cuentas.
+    val now = System.currentTimeMillis()
+    val syncStale = settings.syncStale(now, syncState is SyncState.Failed, lastSync)
+    val backupDue = settings.backupReminderDue(now, syncState !is SyncState.NotConfigured && !syncStale, totalCount) &&
         !(syncState is SyncState.NotConfigured && settings.showHint(Hints.SYNC))
     if (backupDue) {
-        val days = ((System.currentTimeMillis() - settings.lastBackupAt) / (24L * 60 * 60 * 1000)).toInt()
+        fun daysSince(time: Long) = ((now - time) / (24L * 60 * 60 * 1000)).toInt()
+        val days = daysSince(settings.lastBackupAt)
         HintCard(
-            text = if (settings.lastBackupAt == 0L) stringResource(R.string.backup_reminder_never)
+            text = if (syncStale && lastSync > 0) daysSince(lastSync).let { pluralStringResource(R.plurals.backup_reminder_sync_stale, it, it) }
+            else if (settings.lastBackupAt == 0L) stringResource(R.string.backup_reminder_never)
             else pluralStringResource(R.plurals.backup_reminder_old, days, days),
             icon = Icons.Rounded.Backup,
             tint = AccentOrange,

@@ -362,6 +362,10 @@
     <string name="import_2fas_password">Cette sauvegarde 2FAS est protégée. Saisissez le mot de passe choisi lors de l’export depuis 2FAS.</string>
     <string name="backup_reminder_never">Vos comptes ne sont que sur cet appareil et vous n’avez jamais fait de sauvegarde. Si vous le perdez, vous perdez l’accès à vos comptes.</string>
     <string name="backup_reminder_action">Faire une sauvegarde</string>
+    <plurals name="backup_reminder_sync_stale">
+        <item quantity="one">Vos comptes ne sont plus synchronisés avec Nextcloud depuis %d jour : les derniers changements ne sont peut-être que sur cet appareil. Exportez une sauvegarde en attendant.</item>
+        <item quantity="other">Vos comptes ne sont plus synchronisés avec Nextcloud depuis %d jours : les derniers changements ne sont peut-être que sur cet appareil. Exportez une sauvegarde en attendant.</item>
+    </plurals>
     <plurals name="backup_reminder_old">
         <item quantity="one">Votre dernière sauvegarde date de %d jour et vos comptes ne sont que sur cet appareil. Exportez-en une nouvelle pour inclure les derniers comptes.</item>
         <item quantity="other">Votre dernière sauvegarde date de %d jours et vos comptes ne sont que sur cet appareil. Exportez-en une nouvelle pour inclure les derniers comptes.</item>

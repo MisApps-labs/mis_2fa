@@ -33,7 +33,7 @@ Forma parte de la familia **Mis Apps** junto a [Mis Notas](https://github.com/Mi
 - **Copias de seguridad**: exportación cifrada con contraseña (recomendada) o en texto `otpauth://` para cambiar de app.
 - **Sincronización con Nextcloud** (WebDAV) automática: al hacer un cambio, al abrir la app y cada pocas horas en segundo plano.
 - **Diseño de la familia Mis Apps**: tipografías Outfit e Inter, azul acero del logo como color principal con acentos menta y lavanda, tema claro, oscuro o del sistema con opción de negro puro AMOLED, colores del fondo de pantalla (Material You) si los prefieres en Android 12+, e icono temático en Android 13+.
-- **Recordatorio de copia**: si no usas Nextcloud y hace más de 30 días de la última exportación, la app te lo recuerda.
+- **Recordatorio de copia**: si no usas Nextcloud (o lleva más de 7 días sin poder sincronizar) y hace más de 30 días de la última exportación, la app te lo recuerda.
 - **Disponible en español, inglés, francés, alemán e italiano**.
 - Sin anuncios, sin rastreadores, sin servicios de Google (el escáner usa ZXing, no ML Kit).
 

@@ -672,7 +672,8 @@ private fun AppNavigation(
                 ),
                 tags = allTags,
                 selectedTag = tagFilter,
-                rollbackDetected = syncRollback
+                rollbackDetected = syncRollback,
+                lastSync = remember(syncState) { viewModel.syncConfig()?.lastSync ?: 0L }
             )
         }
 
