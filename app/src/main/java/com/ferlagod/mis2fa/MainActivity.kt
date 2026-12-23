@@ -10,6 +10,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import com.ferlagod.mis2fa.data.local.LockMode
+import com.ferlagod.mis2fa.data.local.LockTimeout
 import android.os.Looper
 import android.os.Handler
 import android.os.Bundle
@@ -113,6 +114,10 @@ class MainActivity : ComponentActivity() {
     private var pendingAction by mutableStateOf<PendingAction?>(null)
     private var authInProgress = false
     private var backgroundSince = 0L
+    /** La actividad está visible (entre onStart y onStop). */
+    private var started = false
+    /** Se salió de la app con el diálogo de autenticación del sistema abierto; 0 = no. */
+    private var leftDuringAuthAt = 0L
     /** Quienes esperan el resultado de la autenticación en curso. */
     private val pendingAuthCallbacks = mutableListOf<(Boolean) -> Unit>()
     /** Confirmación con la contraseña de la app pendiente (cuando no se usa la huella). */
@@ -122,10 +127,7 @@ class MainActivity : ComponentActivity() {
 
     /** Cierra la bóveda pasado el tiempo de bloqueo aunque la app siga en segundo plano. */
     private val backgroundLock = Handler(Looper.getMainLooper())
-    private val lockNow = Runnable {
-        appLocked = true
-        viewModel.lockVault()
-    }
+    private val lockNow = Runnable { lockApp() }
 
     private val confirmCredential = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         onAuthResult(result.resultCode == Activity.RESULT_OK)
@@ -243,6 +245,8 @@ class MainActivity : ComponentActivity() {
                 },
                 onConfirm = { password ->
                     viewModel.verifyAppPassword(password) { ok ->
+                        // La app se bloqueó mientras se comprobaba: esta confirmación ya no vale.
+                        if (passwordConfirm !== callback) return@verifyAppPassword
                         if (ok) {
                             error = null
                             passwordConfirm = null
@@ -338,11 +342,11 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        started = true
         backgroundLock.removeCallbacks(lockNow)
         val timeout = viewModel.settings.value.lockTimeout.millis
         if (lockEnabled() && backgroundSince > 0 && SystemClock.elapsedRealtime() - backgroundSince >= timeout) {
-            appLocked = true
-            viewModel.lockVault()
+            lockApp()
         }
         backgroundSince = 0
         if (viewModel.vaultLocked.value) appLocked = true
@@ -353,17 +357,36 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
-        if (!authInProgress) {
-            backgroundSince = SystemClock.elapsedRealtime()
-            val timeout = viewModel.settings.value.lockTimeout.millis
-            if (lockEnabled() && timeout == 0L) {
-                // Bloqueo inmediato: se tapa ya, para que no se vea nada al volver.
-                lockNow.run()
-            } else if (passwordMode()) {
-                // Con la contraseña de la app, la clave de la bóveda no se queda en memoria más
-                // de lo necesario aunque la app no vuelva al primer plano.
-                backgroundLock.postDelayed(lockNow, timeout)
-            }
+        started = false
+        // El diálogo del sistema puede tapar la app (y pararla en Android 8-10): eso no es salir.
+        // El de la contraseña de la app es nuestro: si la app se para con él abierto, es que el
+        // usuario se ha ido y hay que bloquear como siempre.
+        if (authInProgress && passwordConfirm == null) leftDuringAuthAt = SystemClock.elapsedRealtime()
+        else enterBackground()
+    }
+
+    /** La app deja de verse: se bloquea ya o cuando pase el tiempo elegido. */
+    private fun enterBackground() {
+        backgroundSince = SystemClock.elapsedRealtime()
+        val timeout = viewModel.settings.value.lockTimeout.millis
+        if (lockEnabled() && timeout == 0L) {
+            // Bloqueo inmediato: se tapa ya, para que no se vea nada al volver.
+            lockApp()
+        } else if (passwordMode()) {
+            // Con la contraseña de la app, la clave de la bóveda no se queda en memoria más
+            // de lo necesario aunque la app no vuelva al primer plano.
+            backgroundLock.removeCallbacks(lockNow)
+            backgroundLock.postDelayed(lockNow, timeout)
+        }
+    }
+
+    /** Tapa la app, cierra la bóveda y anula cualquier confirmación con contraseña a medias. */
+    private fun lockApp() {
+        appLocked = true
+        viewModel.lockVault()
+        if (passwordConfirm != null) {
+            passwordConfirm = null
+            onAuthResult(false)
         }
     }
 
@@ -431,7 +454,16 @@ class MainActivity : ComponentActivity() {
 
     private fun onAuthResult(success: Boolean) {
         authInProgress = false
-        if (success) appLocked = false
+        val leftAt = leftDuringAuthAt
+        leftDuringAuthAt = 0
+        if (success) {
+            appLocked = false
+        } else if (leftAt > 0) {
+            // Se salió de la app sin autenticarse: cuenta como haberla dejado en segundo plano.
+            val timeout = maxOf(viewModel.settings.value.lockTimeout.millis, LockTimeout.ONE_MINUTE.millis)
+            if (!started) enterBackground()
+            else if (lockEnabled() && SystemClock.elapsedRealtime() - leftAt >= timeout) lockApp()
+        }
         val callbacks = pendingAuthCallbacks.toList()
         pendingAuthCallbacks.clear()
         callbacks.forEach { it(success) }
