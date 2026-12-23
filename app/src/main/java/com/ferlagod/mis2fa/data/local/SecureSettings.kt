@@ -102,7 +102,9 @@ class SecureSettings private constructor(context: Context) {
         return SyncConfig(
             credentials = NextcloudCredentials(server, user, pass, json.optString(KEY_USER_ID).takeIf { it.isNotBlank() }, json.optBoolean(KEY_OWN_PASSWORD)),
             key = key,
-            keyLocked = key == null && sealed != null && !vaultLock.isUnlocked,
+            // Sin contraseña de la app no hay nada que desbloquear: la clave se ha perdido y hay
+            // que volver a pedir la contraseña maestra (en vez de esperar para siempre).
+            keyLocked = key == null && sealed != null && vaultLock.isEnabled && !vaultLock.isUnlocked,
             lastRevision = json.optLong(KEY_LAST_REVISION, 0L),
             remoteEtag = json.optString(KEY_REMOTE_ETAG).takeIf { it.isNotBlank() },
             salt = json.optString(KEY_SALT).takeIf { it.isNotBlank() }?.let { CryptoManager.unb64(it) },
@@ -142,10 +144,10 @@ class SecureSettings private constructor(context: Context) {
      * cifrada además con la clave de bóveda (quien lea los ficheros de la app no podría
      * descargar y abrir la bóveda de Nextcloud); sin ella, solo con el Keystore.
      */
-    private fun JSONObject.putKey(key: SecretKey) {
+    private fun JSONObject.putKey(key: SecretKey, sealed: Boolean = vaultLock.isEnabled) {
         remove(KEY_SYNC_KEY)
         remove(KEY_SYNC_KEY_SEALED)
-        if (vaultLock.isEnabled) {
+        if (sealed) {
             put(KEY_SYNC_KEY_SEALED, CryptoManager.b64(VaultLock.seal(key.encoded, vaultLock.key(), AAD_SEALED_KEY)))
         } else {
             put(KEY_SYNC_KEY, CryptoManager.b64(key.encoded))
@@ -163,6 +165,15 @@ class SecureSettings private constructor(context: Context) {
     suspend fun restoreKey(key: SecretKey?) {
         if (key == null || cache.length() == 0) return
         edit { putKey(key) }
+    }
+
+    /**
+     * Deja [key] protegida solo con el Keystore. Se hace **antes** de quitar la contraseña de la
+     * app: si la app se cierra a medias, la clave de sincronización sigue siendo legible.
+     */
+    suspend fun unsealKey(key: SecretKey?) {
+        if (key == null || cache.length() == 0) return
+        edit { putKey(key, sealed = false) }
     }
 
     suspend fun setLastSync(time: Long) = edit { put(KEY_LAST_SYNC, time) }

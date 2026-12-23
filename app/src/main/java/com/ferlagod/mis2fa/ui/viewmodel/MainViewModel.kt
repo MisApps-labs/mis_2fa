@@ -47,6 +47,7 @@ import com.ferlagod.mis2fa.util.TextSearch
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.sync.Semaphore
@@ -717,8 +718,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _busy.value = true
         try {
             val syncKey = secure.get()?.key
-            repository.disablePassword()
-            secure.restoreKey(syncKey)
+            // Una vez empezado se termina, aunque se cierre la pantalla.
+            withContext(NonCancellable) {
+                secure.unsealKey(syncKey)
+                try {
+                    repository.disablePassword()
+                } catch (e: Exception) {
+                    // La contraseña sigue activada: la clave vuelve a protegerse con ella.
+                    runCatching { secure.restoreKey(syncKey) }
+                    throw e
+                }
+            }
             appSettings.setAppLock(deviceLock)
             emit(UiEvent.Text(R.string.app_password_disabled))
         } catch (e: Exception) {
