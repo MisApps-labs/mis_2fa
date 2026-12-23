@@ -36,8 +36,16 @@ data class SyncConfig(
     /** La clave está protegida con la contraseña de la app y la app está bloqueada. */
     val keyLocked: Boolean = false,
     /** Versión más alta de la bóveda del servidor vista por este dispositivo. */
-    val lastRevision: Long = 0
+    val lastRevision: Long = 0,
+    /** ETag del fichero del servidor tras la última sincronización (null: desconocido). */
+    val remoteEtag: String? = null
 )
+
+/**
+ * Bóveda ya cifrada con la clave de sincronización, lista para subir con la app bloqueada.
+ * [baseEtag] es la versión del servidor sobre la que se hizo el cambio: solo se puede sustituir esa.
+ */
+data class Outbox(val content: String, val baseEtag: String?, val revision: Long)
 
 /**
  * Credenciales de Nextcloud y clave de sincronización, en un fichero cifrado con el Keystore.
@@ -50,6 +58,12 @@ class SecureSettings private constructor(context: Context) {
         File(context.filesDir, "secure/sync.bin"),
         KeystoreCipher(context.applicationContext, LOCAL_KEY_ALIAS),
         "mis2fa:sync-config"
+    )
+
+    private val outboxFile = EncryptedFile(
+        File(context.filesDir, "secure/outbox.bin"),
+        KeystoreCipher(context.applicationContext, LOCAL_KEY_ALIAS),
+        "mis2fa:sync-outbox"
     )
 
     @Volatile
@@ -88,6 +102,7 @@ class SecureSettings private constructor(context: Context) {
             key = key,
             keyLocked = key == null && sealed != null && !vaultLock.isUnlocked,
             lastRevision = json.optLong(KEY_LAST_REVISION, 0L),
+            remoteEtag = json.optString(KEY_REMOTE_ETAG).takeIf { it.isNotBlank() },
             salt = json.optString(KEY_SALT).takeIf { it.isNotBlank() }?.let { CryptoManager.unb64(it) },
             iterations = json.optInt(KEY_ITERATIONS, CryptoManager.DEFAULT_PBKDF2_ITERATIONS),
             lastSync = json.optLong(KEY_LAST_SYNC, 0L)
@@ -144,8 +159,41 @@ class SecureSettings private constructor(context: Context) {
 
     suspend fun setLastRevision(revision: Long) = edit { put(KEY_LAST_REVISION, revision) }
 
-    suspend fun clear() = edit {
-        keys().asSequence().toList().forEach { remove(it) }
+    suspend fun setRemoteEtag(etag: String?) = edit {
+        if (etag.isNullOrBlank()) remove(KEY_REMOTE_ETAG) else put(KEY_REMOTE_ETAG, etag)
+    }
+
+    suspend fun clear() {
+        edit { keys().asSequence().toList().forEach { remove(it) } }
+        clearOutbox()
+    }
+
+    // ------------------------------------------------------------------
+    // Cambios pendientes de subir (con la contraseña de la app)
+    // ------------------------------------------------------------------
+
+    suspend fun outbox(): Outbox? = withContext(Dispatchers.IO) { synchronized(outboxFile) { readOutbox() } }
+
+    private fun readOutbox(): Outbox? = try {
+        outboxFile.read()?.let { JSONObject(String(it, Charsets.UTF_8)) }?.let { json ->
+            Outbox(json.getString("content"), json.optString("etag").takeIf { it.isNotBlank() }, json.getLong("revision"))
+        }
+    } catch (e: Exception) {
+        Log.w(TAG, "Cambios pendientes ilegibles; se subirán al desbloquear", e)
+        null
+    }
+
+    suspend fun saveOutbox(outbox: Outbox) = withContext(Dispatchers.IO) {
+        val json = JSONObject().put("content", outbox.content).put("revision", outbox.revision)
+        if (outbox.baseEtag != null) json.put("etag", outbox.baseEtag)
+        synchronized(outboxFile) { outboxFile.write(json.toString().toByteArray(Charsets.UTF_8)) }
+    }
+
+    /** Borra lo pendiente; con [expected], solo si no lo ha sustituido un cambio posterior. */
+    suspend fun clearOutbox(expected: Outbox? = null) = withContext(Dispatchers.IO) {
+        synchronized(outboxFile) {
+            if (outboxFile.exists() && (expected == null || readOutbox() == expected)) outboxFile.delete()
+        }
     }
 
     companion object {
@@ -161,6 +209,7 @@ class SecureSettings private constructor(context: Context) {
         private const val KEY_ITERATIONS = "iterations"
         private const val KEY_LAST_SYNC = "last_sync"
         private const val KEY_LAST_REVISION = "last_revision"
+        private const val KEY_REMOTE_ETAG = "remote_etag"
 
         /** Carpeta de la app dentro de Nextcloud. */
         const val REMOTE_FOLDER = "Mis2FA"

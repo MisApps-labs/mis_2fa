@@ -9,6 +9,7 @@ import android.util.Log
 import com.ferlagod.mis2fa.data.TokenRepository
 import com.ferlagod.mis2fa.data.local.AppSettings
 import com.ferlagod.mis2fa.data.local.NextcloudCredentials
+import com.ferlagod.mis2fa.data.local.Outbox
 import com.ferlagod.mis2fa.data.local.SecureSettings
 import com.ferlagod.mis2fa.data.local.SyncConfig
 import com.ferlagod.mis2fa.data.remote.RemoteFile
@@ -25,7 +26,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import com.ferlagod.mis2fa.security.CryptoManager
+import com.ferlagod.mis2fa.security.VaultLock
 import com.ferlagod.mis2fa.security.VaultLockedException
+import com.ferlagod.mis2fa.model.VaultData
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
@@ -78,6 +82,7 @@ class SyncManager private constructor(context: Context) {
     private val secure = SecureSettings.getInstance(context)
     private val appSettings = AppSettings.getInstance(context)
     private val repository = TokenRepository.getInstance(context)
+    private val vaultLock = VaultLock.getInstance(context)
     private val mutex = Mutex()
 
     private val _rollback = MutableStateFlow(false)
@@ -144,8 +149,9 @@ class SyncManager private constructor(context: Context) {
     /** Sincroniza ahora. Nunca lanza excepciones: el resultado queda en [state]. */
     suspend fun sync(): SyncState = mutex.withLock {
         val config = secure.get() ?: return@withLock SyncState.NotConfigured.also { _state.value = it }
-        // Con la contraseña de la app y la app bloqueada no se puede sincronizar: se hará al desbloquear.
-        if (config.keyLocked || repository.locked.value) return@withLock _state.value
+        // Con la contraseña de la app y la app bloqueada no se puede fusionar (se hará al
+        // desbloquear), pero sí subir los cambios que ya se dejaron cifrados.
+        if (config.keyLocked || repository.locked.value) return@withLock uploadOutbox(config).also { _state.value = it }
         val key = config.key ?: return@withLock SyncState.Failed(SyncError.PASSWORD_CHANGED).also { _state.value = it }
         if (repository.loadFailed.value) return@withLock SyncState.Failed(SyncError.LOCAL_UNREADABLE).also { _state.value = it }
         val previous = _state.value.takeIf { it !is SyncState.Syncing } ?: SyncState.Idle
@@ -180,8 +186,9 @@ class SyncManager private constructor(context: Context) {
                     val local = repository.snapshotForSync()
                     val revision = maxOf(local.revision, config.lastRevision) + 1
                     val content = VaultCodec.encode(VaultCodec.FORMAT_SYNC, local.copy(revision = revision), key, salt, config.iterations)
-                    client.upload(FILE_NAME, content, ifNoneMatch = true)
+                    val etag = client.upload(FILE_NAME, content, ifNoneMatch = true)
                     secure.setLastRevision(revision)
+                    finishSync(local, etag)
                     return
                 }
                 val envelope = VaultCodec.parse(String(remote.bytes, Charsets.UTF_8))
@@ -202,10 +209,12 @@ class SyncManager private constructor(context: Context) {
                 if (rolledBack || !SyncMerger.sameContent(local, remoteData)) {
                     val revision = maxOf(local.revision, remoteData.revision, config.lastRevision) + 1
                     val content = VaultCodec.encode(VaultCodec.FORMAT_SYNC, local.copy(revision = revision), key, envelope.salt, envelope.iterations)
-                    replace(client, remote, content)
+                    val etag = replace(client, remote, content)
                     secure.setLastRevision(revision)
-                } else if (remoteData.revision > config.lastRevision) {
-                    secure.setLastRevision(remoteData.revision)
+                    finishSync(local, etag)
+                } else {
+                    if (remoteData.revision > config.lastRevision) secure.setLastRevision(remoteData.revision)
+                    finishSync(local, remote.etag)
                 }
                 return
             } catch (_: WebDavPreconditionFailedException) {
@@ -213,6 +222,71 @@ class SyncManager private constructor(context: Context) {
             }
         }
         throw SyncException(SyncError.SERVER)
+    }
+
+    /**
+     * Con la contraseña de la app activada, deja [vault] cifrada con la clave de sincronización
+     * para poder subirla aunque la app se bloquee (o el sistema la cierre) antes de sincronizar.
+     * Nunca lanza excepciones: si no se puede, el cambio se sube al desbloquear.
+     */
+    suspend fun prepareOutbox(vault: VaultData) {
+        if (!vaultLock.isEnabled) return
+        try {
+            val config = secure.get() ?: return
+            val key = config.key ?: return
+            val salt = config.salt ?: return
+            val revision = maxOf(vault.revision, config.lastRevision) + 1
+            val content = withContext(Dispatchers.Default) {
+                VaultCodec.encode(VaultCodec.FORMAT_SYNC, vault.copy(revision = revision), key, salt, config.iterations)
+            }
+            secure.saveOutbox(Outbox(content, config.remoteEtag, revision))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "No se pudieron preparar los cambios para subirlos con la app bloqueada", e)
+        }
+    }
+
+    /**
+     * Sube los cambios preparados por [prepareOutbox] sin necesidad de abrir la bóveda. Solo si el
+     * fichero del servidor sigue siendo el que este dispositivo vio al hacer el cambio: si otro
+     * dispositivo lo ha modificado, hay que fusionar y se espera al desbloqueo.
+     */
+    private suspend fun uploadOutbox(config: SyncConfig): SyncState {
+        val previous = _state.value.takeIf { it !is SyncState.Syncing } ?: SyncState.Idle
+        val outbox = secure.outbox() ?: return previous
+        return try {
+            val etag = client(config.credentials)
+                .upload(FILE_NAME, outbox.content, ifMatch = outbox.baseEtag, ifNoneMatch = outbox.baseEtag == null)
+            secure.setLastRevision(outbox.revision)
+            secure.setRemoteEtag(etag)
+            secure.clearOutbox(outbox)
+            val now = System.currentTimeMillis()
+            secure.setLastSync(now)
+            SyncState.Success(now)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // 404/409: falta la carpeta; 412: el fichero cambió. Lo resuelve la sincronización completa.
+            if (e is WebDavException && e.code in listOf(404, 409, 412)) return previous
+            Log.w(TAG, "No se pudieron subir los cambios pendientes", e)
+            SyncState.Failed(map(e))
+        }
+    }
+
+    /**
+     * Anota la versión del servidor recién sincronizada ([synced]). Si entretanto hubo otro
+     * cambio en el dispositivo, vuelve a prepararlo sobre esa versión.
+     */
+    private suspend fun finishSync(synced: VaultData, etag: String?) {
+        secure.setRemoteEtag(etag)
+        try {
+            repository.withVault { current ->
+                if (SyncMerger.sameContent(current, synced)) secure.clearOutbox() else prepareOutbox(current)
+            }
+        } catch (_: VaultLockedException) {
+            // Bloqueada justo al terminar: lo pendiente, si lo hay, se resuelve al desbloquear.
+        }
     }
 
     /**
@@ -237,9 +311,10 @@ class SyncManager private constructor(context: Context) {
                 val (newKey, salt, iterations) = VaultCodec.newKey(newPassword)
                 val revision = maxOf(merged.revision, config.lastRevision) + 1
                 val content = VaultCodec.encode(VaultCodec.FORMAT_SYNC, merged.copy(revision = revision), newKey, salt, iterations)
-                replace(client, remote, content)
+                val etag = replace(client, remote, content)
                 secure.setLastRevision(revision)
                 secure.save(config.credentials, newKey, salt, iterations)
+                finishSync(merged, etag)
                 secure.setLastSync(System.currentTimeMillis())
                 _state.value = SyncState.Success(System.currentTimeMillis())
             } catch (e: Exception) {
@@ -271,17 +346,15 @@ class SyncManager private constructor(context: Context) {
      * no terminaba nunca. Sin ETag se vuelve a descargar justo antes y se compara el contenido
      * (queda una ventana mínima, inevitable sin ayuda del servidor).
      *
+     * @return el ETag nuevo, si el servidor lo envía.
      * @throws WebDavPreconditionFailedException si el fichero cambió entretanto.
      */
-    private suspend fun replace(client: WebDavClient, remote: RemoteFile, content: String) {
-        if (remote.etag != null) {
-            client.upload(FILE_NAME, content, ifMatch = remote.etag)
-            return
-        }
+    private suspend fun replace(client: WebDavClient, remote: RemoteFile, content: String): String? {
+        if (remote.etag != null) return client.upload(FILE_NAME, content, ifMatch = remote.etag)
         Log.w(TAG, "El servidor no envía ETag: se comprueba el contenido antes de subir")
         val current = client.download(FILE_NAME)
         if (current == null || !current.bytes.contentEquals(remote.bytes)) throw WebDavPreconditionFailedException()
-        client.upload(FILE_NAME, content)
+        return client.upload(FILE_NAME, content)
     }
 
     /** Desconecta la cuenta. Las cuentas del dispositivo y las del servidor no se tocan. */

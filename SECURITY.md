@@ -46,7 +46,7 @@ Mis 2FA protege tus claves secretas frente a:
 - La bóveda y la clave de sincronización llevan una **capa interior** AES-256-GCM con esa clave (cabecera `M2FL1`). Sin la contraseña no se pueden leer aunque se tenga el Keystore del teléfono.
 - La clave solo vive en memoria mientras la app está desbloqueada; se borra al bloquear (también si la app sigue en segundo plano al vencer el tiempo de bloqueo).
 - **Huella opcional** (Android 11+): una segunda copia de la clave de bóveda envuelta con una clave del Keystore que exige biometría fuerte (`BIOMETRIC_STRONG`) en cada uso y se invalida si se añaden huellas nuevas.
-- Mientras está bloqueada, la app no sincroniza en segundo plano (no puede leer la bóveda).
+- Mientras está bloqueada, la app no puede leer la bóveda, así que no trae ni fusiona cambios. Lo que se cambió antes de bloquear queda en `files/secure/outbox.bin`, ya cifrado con la contraseña maestra (el mismo contenido que recibe Nextcloud) y además con el Keystore, y se sube con `If-Match` solo si nadie ha tocado el fichero del servidor.
 - Al activar o desactivar la contraseña se recifran la bóveda y las instantáneas; al desactivarla se recifra primero y se borra la configuración después, para que un cierre a medias no deje datos ilegibles.
 - `allowBackup=false` y reglas de extracción que excluyen todo: los datos nunca van a la copia de Google ni a la transferencia entre dispositivos (además serían ilegibles fuera de este Keystore).
 
@@ -92,4 +92,4 @@ Mis 2FA protege tus claves secretas frente a:
 - Las lápidas de borrado van dentro del bloque cifrado, pero el tamaño del fichero y las fechas de modificación de WebDAV son visibles para el servidor.
 - Se importan las exportaciones **cifradas** de Aegis (scrypt) y 2FAS (PBKDF2), pero no las de Ente Auth (Argon2): esa hay que exportarla sin cifrar y borrar el fichero después.
 - No se importan cuentas con MD5 (Google Authenticator lo permite): se cuentan como omitidas.
-- Mientras la app está bloqueada con contraseña propia no hay sincronización en segundo plano.
+- Mientras la app está bloqueada con contraseña propia no se reciben cambios de otros dispositivos; solo se suben los hechos antes de bloquear.

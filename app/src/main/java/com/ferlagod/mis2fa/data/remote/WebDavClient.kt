@@ -179,6 +179,7 @@ class WebDavClient(
      *
      * @param ifMatch solo sobrescribe si el ETag remoto coincide.
      * @param ifNoneMatch solo lo crea si NO existe.
+     * @return el ETag nuevo, si el servidor lo envía.
      * @throws WebDavPreconditionFailedException si la condición no se cumple (412).
      */
     suspend fun upload(
@@ -186,7 +187,7 @@ class WebDavClient(
         content: String,
         ifMatch: String? = null,
         ifNoneMatch: Boolean = false
-    ): Unit = withContext(Dispatchers.IO) {
+    ): String? = withContext(Dispatchers.IO) {
         val builder = request(fileUrl(name)).put(content.toByteArray(Charsets.UTF_8).toRequestBody("application/json; charset=utf-8".toMediaType()))
         if (ifMatch != null) builder.header("If-Match", "\"$ifMatch\"")
         else if (ifNoneMatch) builder.header("If-None-Match", "*")
@@ -194,6 +195,7 @@ class WebDavClient(
             response.throwIfAuthError()
             if (response.code == 412) throw WebDavPreconditionFailedException()
             if (!response.isSuccessful) throw WebDavException(response.code, "Error al subir $name (${response.code})")
+            normalizeEtag(response.header("OC-ETag") ?: response.header("ETag"))
         }
     }
 }

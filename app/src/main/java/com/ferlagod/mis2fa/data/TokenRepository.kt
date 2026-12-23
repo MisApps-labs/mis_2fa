@@ -43,9 +43,12 @@ class TokenRepository private constructor(context: Context) {
     private val _loadFailed = MutableStateFlow(false)
     val loadFailed: StateFlow<Boolean> = _loadFailed.asStateFlow()
 
-    /** Se llama tras cada cambio hecho por el usuario (no tras aplicar una sincronización). */
+    /**
+     * Se llama tras cada cambio hecho por el usuario (no tras aplicar una sincronización), con la
+     * bóveda resultante y antes de que se pueda bloquear. No debe modificar la bóveda.
+     */
     @Volatile
-    var onLocalChange: (() -> Unit)? = null
+    var onLocalChange: (suspend (VaultData) -> Unit)? = null
 
     /** La bóveda está cifrada con la contraseña de la app y aún no se ha desbloqueado. */
     private val _locked = MutableStateFlow(false)
@@ -77,10 +80,13 @@ class TokenRepository private constructor(context: Context) {
      *
      * @throws VaultLockedException si la app está bloqueada.
      */
-    suspend fun snapshotForSync(): VaultData = mutex.withLock {
+    suspend fun snapshotForSync(): VaultData = withVault { it }
+
+    /** Ejecuta [block] con el contenido actual sin que pueda cambiar ni bloquearse mientras tanto. */
+    suspend fun <T> withVault(block: suspend (VaultData) -> T): T = mutex.withLock {
         check(!_loadFailed.value) { "La bóveda local no se puede leer" }
         if (_locked.value) throw VaultLockedException()
-        _vault.value
+        block(_vault.value)
     }
 
     fun find(id: String): Token? = _vault.value.tokens.firstOrNull { it.id == id }
@@ -100,7 +106,7 @@ class TokenRepository private constructor(context: Context) {
         if (next != current) {
             withContext(Dispatchers.IO) { store.save(next) }
             _vault.value = next
-            if (notify) onLocalChange?.invoke()
+            if (notify) onLocalChange?.invoke(next)
         }
         next
     }
