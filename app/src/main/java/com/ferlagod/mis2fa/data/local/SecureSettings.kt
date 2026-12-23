@@ -22,7 +22,9 @@ data class NextcloudCredentials(
     val username: String,
     val appPassword: String,
     /** ID interno de Nextcloud para la ruta WebDAV (null: se usa [username]). */
-    val userId: String? = null
+    val userId: String? = null,
+    /** La contraseña la creó el inicio de sesión en el navegador solo para esta app: se revoca al desconectar. */
+    val ownPassword: Boolean = false
 )
 
 /** Todo lo secreto de la sincronización. */
@@ -98,7 +100,7 @@ class SecureSettings private constructor(context: Context) {
         val key = json.optString(KEY_SYNC_KEY).takeIf { it.isNotBlank() }?.let { CryptoManager.keyFromBytes(CryptoManager.unb64(it)) }
             ?: sealed?.takeIf { vaultLock.isUnlocked }?.let { openKey(it) }
         return SyncConfig(
-            credentials = NextcloudCredentials(server, user, pass, json.optString(KEY_USER_ID).takeIf { it.isNotBlank() }),
+            credentials = NextcloudCredentials(server, user, pass, json.optString(KEY_USER_ID).takeIf { it.isNotBlank() }, json.optBoolean(KEY_OWN_PASSWORD)),
             key = key,
             keyLocked = key == null && sealed != null && !vaultLock.isUnlocked,
             lastRevision = json.optLong(KEY_LAST_REVISION, 0L),
@@ -112,13 +114,21 @@ class SecureSettings private constructor(context: Context) {
     fun isConfigured(): Boolean = get() != null
 
     suspend fun save(credentials: NextcloudCredentials, key: SecretKey, salt: ByteArray, iterations: Int) = edit {
+        putCredentials(credentials)
+        putKey(key)
+        put(KEY_SALT, CryptoManager.b64(salt))
+        put(KEY_ITERATIONS, iterations)
+    }
+
+    /** Cambia solo las credenciales (tras volver a iniciar sesión); la clave de sincronización no cambia. */
+    suspend fun saveCredentials(credentials: NextcloudCredentials) = edit { putCredentials(credentials) }
+
+    private fun JSONObject.putCredentials(credentials: NextcloudCredentials) {
         put(KEY_SERVER, credentials.serverUrl.trim().trimEnd('/'))
         put(KEY_USER, credentials.username.trim())
         put(KEY_APP_PASSWORD, credentials.appPassword.trim())
         if (credentials.userId.isNullOrBlank()) remove(KEY_USER_ID) else put(KEY_USER_ID, credentials.userId)
-        putKey(key)
-        put(KEY_SALT, CryptoManager.b64(salt))
-        put(KEY_ITERATIONS, iterations)
+        put(KEY_OWN_PASSWORD, credentials.ownPassword)
     }
 
     /** La contraseña maestra cambió en otro dispositivo: hay que pedirla de nuevo. */
@@ -202,6 +212,7 @@ class SecureSettings private constructor(context: Context) {
         private const val KEY_USER = "user"
         private const val KEY_APP_PASSWORD = "app_password"
         private const val KEY_USER_ID = "user_id"
+        private const val KEY_OWN_PASSWORD = "own_password"
         private const val KEY_SYNC_KEY = "sync_key"
         private const val KEY_SYNC_KEY_SEALED = "sync_key_sealed"
         private const val AAD_SEALED_KEY = "mis2fa:sync-key"

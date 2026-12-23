@@ -237,6 +237,15 @@
     <string name="connect_and_encrypt">Connecter et chiffrer</string>
     <string name="connecting">Connexion…</string>
     <string name="sync_help_link">Comment me connecter ?</string>
+    <string name="login_flow_button">Se connecter dans le navigateur</string>
+    <string name="login_flow_waiting">En attente de votre autorisation de Mis 2FA dans le navigateur…</string>
+    <string name="login_flow_reopen">Rouvrir</string>
+    <string name="login_flow_done">Connecté en tant que %1$s</string>
+    <string name="login_flow_manual">Utiliser plutôt un mot de passe d’application</string>
+    <string name="login_flow_not_supported">Ce serveur ne permet pas la connexion par le navigateur. Utilisez un mot de passe d’application.</string>
+    <string name="login_flow_expired">La connexion a expiré. Réessayez.</string>
+    <string name="login_flow_again">Se reconnecter</string>
+    <string name="login_flow_insecure">Le serveur a donné une adresse non chiffrée (http://) pour la connexion. Vérifiez sa configuration HTTPS (overwriteprotocol).</string>
     <string name="sync_now">Synchroniser maintenant</string>
     <string name="change_master_password">Changer le mot de passe maître</string>
     <string name="change_password_message">La sauvegarde sur Nextcloud sera à nouveau chiffrée avec le nouveau mot de passe. Vos autres appareils vous le demanderont. Si vous le changez parce que quelqu\'un pourrait connaître l\'ancien, supprimez aussi les anciennes versions de Mis2FA/vault.json dans Nextcloud (onglet Versions et Fichiers supprimés) : elles restent chiffrées avec l\'ancien mot de passe.</string>
@@ -247,6 +256,7 @@
     <string name="disconnect_message">Vos codes restent sur cet appareil et la sauvegarde chiffrée reste sur votre Nextcloud, mais les modifications ne seront plus synchronisées.</string>
     <string name="sync_disconnected">Nextcloud déconnecté</string>
     <string name="sync_error_auth">Utilisateur ou mot de passe d\'application incorrect</string>
+    <string name="sync_error_account_mismatch">Vous vous êtes connecté avec un autre compte que celui associé. Pour changer de compte, déconnectez d’abord.</string>
     <string name="sync_error_network">Pas de connexion au serveur</string>
     <string name="sync_error_path">Serveur introuvable. Vérifiez l\'adresse et l\'utilisateur.</string>
     <string name="sync_error_redirect">Le serveur redirige vers une autre adresse. Vérifiez l’adresse ou si une autre page de connexion précède Nextcloud.</string>

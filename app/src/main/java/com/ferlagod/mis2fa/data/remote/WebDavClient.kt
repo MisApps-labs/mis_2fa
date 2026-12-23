@@ -129,6 +129,26 @@ class WebDavClient(
             }
 
         /**
+         * Revoca la contraseña de aplicación con la que se autentica la petición, para que no quede
+         * activa en Nextcloud. Sin conexión no se puede: habría que borrarla desde su web.
+         */
+        suspend fun revokeAppPassword(serverUrl: String, username: String, appPassword: String, http: OkHttpClient = sharedHttpClient): Boolean =
+            withContext(Dispatchers.IO) {
+                val url = (serverUrl.substringBefore("/remote.php").trimEnd('/') + "/ocs/v2.php/core/apppassword").toHttpUrlOrNull()
+                    ?: return@withContext false
+                val request = Request.Builder().url(url).delete()
+                    .header("Authorization", Credentials.basic(username, appPassword, Charsets.UTF_8))
+                    .header("User-Agent", USER_AGENT)
+                    .header("OCS-APIRequest", "true")
+                    .build()
+                try {
+                    http.newCall(request).execute().use { it.isSuccessful }
+                } catch (_: IOException) {
+                    false
+                }
+            }
+
+        /**
          * Dirección definitiva del servidor siguiendo sus redirecciones (a `www.`, a `/nextcloud`…).
          * Se pregunta **sin credenciales** y solo se aceptan destinos HTTPS. Se prueba con
          * `status.php`, que existe en todo Nextcloud y ownCloud, y con la portada.

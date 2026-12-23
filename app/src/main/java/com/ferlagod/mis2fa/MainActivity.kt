@@ -46,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -547,6 +548,8 @@ private fun AppNavigation(
     val trashed by viewModel.trashedTokens.collectAsStateWithLifecycle()
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val syncState by viewModel.syncState.collectAsStateWithLifecycle()
+    val loginFlow by viewModel.loginFlow.collectAsStateWithLifecycle()
+    val uriHandler = LocalUriHandler.current
     val loadFailed by viewModel.loadFailed.collectAsStateWithLifecycle()
     val busy by viewModel.busy.collectAsStateWithLifecycle()
     val pendingImport by viewModel.pendingEncryptedImport.collectAsStateWithLifecycle()
@@ -708,6 +711,7 @@ private fun AppNavigation(
                 settings = settings,
                 syncState = syncState,
                 syncConfig = remember(syncState) { viewModel.syncConfig() },
+                loginFlow = loginFlow,
                 trashCount = trashed.size,
                 accountCount = activeTokens.size,
                 busy = busy,
@@ -735,8 +739,12 @@ private fun AppNavigation(
                     onClipboardClearChange = viewModel::setClipboardClearSeconds,
                     onTimeCorrectionChange = viewModel::setTimeCorrection,
                     onConnect = { server, user, appPassword, master, onResult ->
-                        viewModel.connect(server, user, appPassword, master, onResult)
+                        viewModel.connect(server, user, appPassword, master, onResult = onResult)
                     },
+                    onStartLogin = { server -> viewModel.startLogin(server) { url -> runCatching { uriHandler.openUri(url) } } },
+                    onRenewLogin = { viewModel.renewLogin { url -> runCatching { uriHandler.openUri(url) } } },
+                    onCancelLogin = viewModel::cancelLogin,
+                    onConnectWithLogin = { master, onResult -> viewModel.connectWithLogin(master, onResult) },
                     onReenterPassword = { passwordError = null; showReenterPassword = true },
                     // Cambiar la contraseña maestra o desconectar afecta a todos los dispositivos:
                     // se exige autenticarse (y, para cambiarla, la contraseña actual).

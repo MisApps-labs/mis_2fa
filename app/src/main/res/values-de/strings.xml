@@ -231,6 +231,15 @@
     <string name="connect_and_encrypt">Verbinden und verschlüsseln</string>
     <string name="connecting">Verbinde …</string>
     <string name="sync_help_link">Wie verbinde ich mich?</string>
+    <string name="login_flow_button">Im Browser anmelden</string>
+    <string name="login_flow_waiting">Warte darauf, dass du Mis 2FA im Browser autorisierst…</string>
+    <string name="login_flow_reopen">Erneut öffnen</string>
+    <string name="login_flow_done">Angemeldet als %1$s</string>
+    <string name="login_flow_manual">Stattdessen ein App-Passwort verwenden</string>
+    <string name="login_flow_not_supported">Dieser Server unterstützt keine Anmeldung im Browser. Verwende ein App-Passwort.</string>
+    <string name="login_flow_expired">Die Anmeldung ist abgelaufen. Versuche es erneut.</string>
+    <string name="login_flow_again">Erneut anmelden</string>
+    <string name="login_flow_insecure">Der Server hat für die Anmeldung eine unverschlüsselte Adresse (http://) angegeben. Prüfe seine HTTPS-Konfiguration (overwriteprotocol).</string>
     <string name="sync_now">Jetzt synchronisieren</string>
     <string name="change_master_password">Master-Passwort ändern</string>
     <string name="change_password_message">Die Sicherung in Nextcloud wird mit dem neuen Passwort neu verschlüsselt. Deine anderen Geräte fragen danach. Wenn du es änderst, weil jemand das alte kennen könnte, lösche auch die alten Versionen von Mis2FA/vault.json in Nextcloud (Tab „Versionen“ und „Gelöschte Dateien“): Sie sind weiterhin mit dem alten Passwort verschlüsselt.</string>
@@ -241,6 +250,7 @@
     <string name="disconnect_message">Deine Codes bleiben auf diesem Gerät und die verschlüsselte Sicherung bleibt in deiner Nextcloud, aber Änderungen werden nicht mehr synchronisiert.</string>
     <string name="sync_disconnected">Nextcloud getrennt</string>
     <string name="sync_error_auth">Benutzer oder App-Passwort falsch</string>
+    <string name="sync_error_account_mismatch">Du hast dich mit einem anderen Konto als dem verbundenen angemeldet. Trenne zuerst die Verbindung, um das Konto zu wechseln.</string>
     <string name="sync_error_network">Keine Verbindung zum Server</string>
     <string name="sync_error_path">Server nicht gefunden. Prüfe Adresse und Benutzer.</string>
     <string name="sync_error_redirect">Der Server leitet auf eine andere Adresse um. Prüfe die Adresse oder ob eine andere Anmeldeseite vor Nextcloud geschaltet ist.</string>

@@ -18,6 +18,7 @@ fun syncErrorRes(error: SyncError): Int =
         SyncError.AUTH -> R.string.sync_error_auth
         SyncError.NETWORK -> R.string.sync_error_network
         SyncError.PATH_NOT_FOUND -> R.string.sync_error_path
+        SyncError.ACCOUNT_MISMATCH -> R.string.sync_error_account_mismatch
         SyncError.REDIRECT -> R.string.sync_error_redirect
         SyncError.WRONG_PASSWORD -> R.string.sync_error_wrong_password
         SyncError.PASSWORD_CHANGED -> R.string.sync_error_password_changed

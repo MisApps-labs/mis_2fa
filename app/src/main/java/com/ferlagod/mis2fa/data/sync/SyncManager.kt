@@ -35,6 +35,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
+import java.net.URLDecoder
 import java.security.MessageDigest
 import javax.crypto.SecretKey
 
@@ -46,6 +47,8 @@ enum class SyncError {
     NETWORK,
     /** La dirección del servidor o el usuario no son correctos. */
     PATH_NOT_FOUND,
+    /** Se ha vuelto a iniciar sesión con una cuenta distinta de la conectada. */
+    ACCOUNT_MISMATCH,
     /** El servidor redirige a otra dirección. */
     REDIRECT,
     /** La contraseña maestra no abre la bóveda del servidor. */
@@ -119,7 +122,13 @@ class SyncManager private constructor(context: Context) {
      *
      * @throws SyncException
      */
-    suspend fun connect(serverUrl: String, username: String, appPassword: String, masterPassword: String) {
+    suspend fun connect(
+        serverUrl: String,
+        username: String,
+        appPassword: String,
+        masterPassword: String,
+        ownPassword: Boolean = false
+    ) {
         val typed = SecureSettings.normalizeServerUrl(serverUrl) ?: throw SyncException(SyncError.HTTPS_REQUIRED)
         mutex.withLock {
             _state.value = SyncState.Syncing
@@ -129,7 +138,7 @@ class SyncManager private constructor(context: Context) {
                 val pass = appPassword.trim()
                 val userId = if (server.contains("/remote.php/dav/files/")) null
                 else WebDavClient.fetchUserId(server, user, pass)?.takeIf { it != user }
-                val creds = NextcloudCredentials(server, user, pass, userId)
+                val creds = NextcloudCredentials(server, user, pass, userId, ownPassword)
                 val client = client(creds)
                 client.ensureRootFolder()
                 val remote = client.download(FILE_NAME)
@@ -374,13 +383,45 @@ class SyncManager private constructor(context: Context) {
         return client.upload(FILE_NAME, content)
     }
 
-    /** Desconecta la cuenta. Las cuentas del dispositivo y las del servidor no se tocan. */
-    suspend fun disconnect() = mutex.withLock {
-        secure.clear()
-        _state.value = SyncState.NotConfigured
+    /**
+     * Sustituye las credenciales tras volver a iniciar sesión en el navegador (la contraseña de
+     * aplicación anterior se revocó o caducó). Tiene que ser la misma cuenta: con otra, la bóveda
+     * acabaría en la carpeta de otro usuario.
+     *
+     * @throws SyncException
+     */
+    suspend fun renewLogin(username: String, appPassword: String) = mutex.withLock {
+        val current = secure.get()?.credentials ?: throw SyncException(SyncError.UNKNOWN)
+        try {
+            val base = current.serverUrl.substringBefore("/remote.php").trimEnd('/')
+            val newId = WebDavClient.fetchUserId(base, username, appPassword) ?: username
+            val inPath = current.serverUrl.substringAfter("/remote.php/dav/files/", "").substringBefore('/')
+                .takeIf { it.isNotEmpty() }?.let { URLDecoder.decode(it.replace("+", "%2B"), "UTF-8") }
+            val currentId = inPath ?: current.userId ?: current.username
+            if (!newId.equals(currentId, ignoreCase = true)) throw SyncException(SyncError.ACCOUNT_MISMATCH)
+            secure.saveCredentials(
+                current.copy(username = username, appPassword = appPassword, userId = currentId.takeIf { it != username }, ownPassword = true)
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            throw SyncException(map(e), e)
+        }
     }
 
-    private fun map(e: Throwable): SyncError = when (e) {
+    /**
+     * Desconecta la cuenta. Las cuentas del dispositivo y las del servidor no se tocan.
+     *
+     * @return las credenciales que se usaban, para revocarlas si eran solo de esta app.
+     */
+    suspend fun disconnect(): NextcloudCredentials? = mutex.withLock {
+        val credentials = secure.get()?.credentials
+        secure.clear()
+        _state.value = SyncState.NotConfigured
+        credentials
+    }
+
+    internal fun map(e: Throwable): SyncError = when (e) {
         is SyncException -> e.error
         is WrongPasswordException -> SyncError.WRONG_PASSWORD
         is NewerVaultVersionException -> SyncError.REMOTE_NEWER

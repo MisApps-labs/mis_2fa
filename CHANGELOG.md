@@ -4,6 +4,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Sin publicar]
 
+### Añadido
+- Inicio de sesión de Nextcloud en el navegador (también con 2FA o SSO), sin crear ni copiar contraseñas de aplicación. Si la contraseña deja de valer se renueva con «Volver a iniciar sesión», y al desconectar se revoca.
+
 ### Corregido
 - La app no se bloqueaba si se salía de ella con el diálogo «Confirma que eres tú» abierto: al volver se veían los códigos.
 - Si la app se bloqueaba durante la primera subida a Nextcloud (o si el fichero del servidor había desaparecido), se subía una bóveda vacía y se daba por sincronizada.

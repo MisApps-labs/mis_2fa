@@ -27,7 +27,9 @@ import com.ferlagod.mis2fa.security.VaultLock
 import com.ferlagod.mis2fa.data.local.LockTimeout
 import com.ferlagod.mis2fa.data.local.SortOrder
 import com.ferlagod.mis2fa.data.local.ThemeMode
+import com.ferlagod.mis2fa.data.remote.LoginFlow
 import com.ferlagod.mis2fa.data.remote.ServiceIcons
+import com.ferlagod.mis2fa.data.remote.WebDavClient
 import com.ferlagod.mis2fa.data.sync.SyncError
 import com.ferlagod.mis2fa.data.sync.SyncException
 import com.ferlagod.mis2fa.data.sync.SyncManager
@@ -39,9 +41,12 @@ import com.ferlagod.mis2fa.data.sync.WrongPasswordException
 import com.ferlagod.mis2fa.model.Token
 import com.ferlagod.mis2fa.otp.GoogleMigration
 import com.ferlagod.mis2fa.otp.OtpAuthUri
+import com.ferlagod.mis2fa.ui.components.syncErrorRes
 import com.ferlagod.mis2fa.util.QrCodes
 import com.ferlagod.mis2fa.util.TextSearch
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.sync.Semaphore
@@ -74,6 +79,17 @@ sealed interface ScanOutcome {
     /** Un QR de un lote de Google Authenticator (index empieza en 0). */
     data class Batch(val result: AddResult, val index: Int, val size: Int, val id: Long = 0, val skipped: Int = 0) : ScanOutcome
     data object NotOtp : ScanOutcome
+}
+
+/** Inicio de sesión de Nextcloud en el navegador. */
+sealed interface LoginFlowState {
+    data object Idle : LoginFlowState
+    data object Starting : LoginFlowState
+    /** Esperando a que el usuario autorice la app en [loginUrl]. */
+    class Waiting(val loginUrl: String) : LoginFlowState
+    /** Autorizada: falta la contraseña maestra para conectar. */
+    class Done(val server: String, val username: String, val appPassword: String) : LoginFlowState
+    class Error(@param:StringRes val res: Int) : LoginFlowState
 }
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
@@ -497,11 +513,101 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun syncConfig() = syncManager.config()
 
-    fun connect(server: String, user: String, appPassword: String, masterPassword: String, onResult: (SyncError?) -> Unit) =
+    // --- Inicio de sesión en el navegador (Login Flow v2) ---
+
+    private val _loginFlow = MutableStateFlow<LoginFlowState>(LoginFlowState.Idle)
+    val loginFlow: StateFlow<LoginFlowState> = _loginFlow.asStateFlow()
+    private var loginJob: Job? = null
+
+    /**
+     * Abre el navegador con [openBrowser] y espera a que el usuario autorice la app; el resultado
+     * llega en [loginFlow]. Vive en el ViewModel, así que continúa aunque la app se bloquee al
+     * pasar al navegador.
+     */
+    fun startLogin(serverUrl: String, openBrowser: (String) -> Unit) {
+        val server = SecureSettings.normalizeServerUrl(serverUrl)
+        if (server == null) {
+            _loginFlow.value = LoginFlowState.Error(if (serverUrl.isBlank()) R.string.error_required_fields else R.string.sync_error_https)
+            return
+        }
+        runLogin(server, openBrowser) { result ->
+            // Si el usuario eligió una carpeta WebDAV concreta se respeta; si no, vale la dirección
+            // que da el propio servidor.
+            val chosen = if (server.contains("/remote.php/dav/files/")) server else result.server
+            _loginFlow.value = LoginFlowState.Done(chosen, result.loginName, result.appPassword)
+        }
+    }
+
+    /** La contraseña de aplicación ya no vale: se obtiene otra sin desconectar ni tocar la contraseña maestra. */
+    fun renewLogin(openBrowser: (String) -> Unit) {
+        val server = syncManager.config()?.credentials?.serverUrl ?: return
+        runLogin(server, openBrowser) { result ->
+            try {
+                syncManager.renewLogin(result.loginName, result.appPassword)
+                _loginFlow.value = LoginFlowState.Idle
+                syncManager.sync()
+            } catch (e: SyncException) {
+                _loginFlow.value = LoginFlowState.Error(syncErrorRes(e.error))
+                WebDavClient.revokeAppPassword(result.server, result.loginName, result.appPassword)
+            }
+        }
+    }
+
+    private fun runLogin(server: String, openBrowser: (String) -> Unit, onResult: suspend (LoginFlow.Result) -> Unit) {
+        loginJob?.cancel()
+        _loginFlow.value = LoginFlowState.Starting
+        loginJob = viewModelScope.launch {
+            try {
+                val flow = LoginFlow()
+                val session = flow.start(server)
+                _loginFlow.value = LoginFlowState.Waiting(session.loginUrl)
+                openBrowser(session.loginUrl)
+                onResult(flow.poll(session))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Inicio de sesión en el navegador fallido", e)
+                _loginFlow.value = LoginFlowState.Error(
+                    when (e) {
+                        is LoginFlow.NotSupportedException -> R.string.login_flow_not_supported
+                        is LoginFlow.ExpiredException -> R.string.login_flow_expired
+                        is LoginFlow.InsecureException -> R.string.login_flow_insecure
+                        else -> syncErrorRes(syncManager.map(e))
+                    }
+                )
+            }
+        }
+    }
+
+    /** Cancela el inicio de sesión; si ya se había recibido una contraseña sin usar, la revoca. */
+    fun cancelLogin() {
+        loginJob?.cancel()
+        loginJob = null
+        val done = _loginFlow.value as? LoginFlowState.Done
+        _loginFlow.value = LoginFlowState.Idle
+        if (done != null) viewModelScope.launch { WebDavClient.revokeAppPassword(done.server, done.username, done.appPassword) }
+    }
+
+    /** Conecta con la cuenta autorizada en el navegador. */
+    fun connectWithLogin(masterPassword: String, onResult: (SyncError?) -> Unit) {
+        val login = _loginFlow.value as? LoginFlowState.Done ?: return onResult(SyncError.AUTH)
+        connect(login.server, login.username, login.appPassword, masterPassword, ownPassword = true, onResult)
+    }
+
+    fun connect(
+        server: String,
+        user: String,
+        appPassword: String,
+        masterPassword: String,
+        ownPassword: Boolean = false,
+        onResult: (SyncError?) -> Unit
+    ) =
         viewModelScope.launch {
             _busy.value = true
             try {
-                syncManager.connect(server, user, appPassword, masterPassword)
+                syncManager.connect(server, user, appPassword, masterPassword, ownPassword)
+                // La contraseña ya está guardada: el inicio de sesión ha terminado.
+                _loginFlow.value = LoginFlowState.Idle
                 SyncWorker.schedulePeriodic(app)
                 val state = syncManager.state.value
                 onResult((state as? SyncState.Failed)?.error)
@@ -515,7 +621,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     /** La contraseña maestra cambió en otro dispositivo: se vuelve a conectar con la nueva. */
     fun reenterMasterPassword(masterPassword: String, onResult: (SyncError?) -> Unit) {
         val creds = syncManager.config()?.credentials ?: return onResult(SyncError.UNKNOWN)
-        connect(creds.serverUrl, creds.username, creds.appPassword, masterPassword, onResult)
+        connect(creds.serverUrl, creds.username, creds.appPassword, masterPassword, creds.ownPassword, onResult)
     }
 
     fun changeMasterPassword(currentPassword: String, newPassword: String, onResult: (SyncError?) -> Unit) = viewModelScope.launch {
@@ -531,9 +637,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun disconnect() = viewModelScope.launch {
-        syncManager.disconnect()
+        cancelLogin()
+        val credentials = syncManager.disconnect()
         SyncWorker.cancelAll(app)
         emit(UiEvent.Text(R.string.sync_disconnected))
+        // Una contraseña creada a mano puede usarse en más sitios: esa no se toca.
+        if (credentials?.ownPassword == true) {
+            WebDavClient.revokeAppPassword(credentials.serverUrl, credentials.username, credentials.appPassword)
+        }
     }
 
     // ------------------------------------------------------------------

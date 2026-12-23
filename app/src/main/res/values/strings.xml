@@ -246,6 +246,15 @@
     <string name="connect_and_encrypt">Connect and encrypt</string>
     <string name="connecting">Connecting…</string>
     <string name="sync_help_link">How do I connect?</string>
+    <string name="login_flow_button">Sign in with the browser</string>
+    <string name="login_flow_waiting">Waiting for you to authorize Mis 2FA in the browser…</string>
+    <string name="login_flow_reopen">Open again</string>
+    <string name="login_flow_done">Signed in as %1$s</string>
+    <string name="login_flow_manual">Use an app password instead</string>
+    <string name="login_flow_not_supported">This server doesn’t support signing in with the browser. Use an app password.</string>
+    <string name="login_flow_expired">The sign-in expired. Try again.</string>
+    <string name="login_flow_again">Sign in again</string>
+    <string name="login_flow_insecure">The server gave an unencrypted (http://) address to sign in. Check its HTTPS configuration (overwriteprotocol).</string>
     <string name="sync_now">Sync now</string>
     <string name="change_master_password">Change master password</string>
     <string name="change_password_message">Your backup on Nextcloud will be encrypted again with the new password. Your other devices will ask for it. If you are changing it because someone may know the old one, also delete the old versions of Mis2FA/vault.json in Nextcloud (Versions tab and Deleted files): they are still encrypted with the old password.</string>
@@ -256,6 +265,7 @@
     <string name="disconnect_message">Your codes will stay on this device and the encrypted backup will stay on your Nextcloud, but changes won\'t sync anymore.</string>
     <string name="sync_disconnected">Nextcloud disconnected</string>
     <string name="sync_error_auth">Wrong user or app password</string>
+    <string name="sync_error_account_mismatch">You signed in with a different account from the connected one. To switch accounts, disconnect first.</string>
     <string name="sync_error_network">No connection to the server</string>
     <string name="sync_error_path">Server not found. Check the address and the user.</string>
     <string name="sync_error_redirect">The server redirects to another address. Check the address, or whether another login page sits in front of Nextcloud.</string>

@@ -73,13 +73,13 @@ Requisitos: Android 8.0 (API 26) o superior.
 
 ## Conectar con Nextcloud
 
-1. En la web de tu Nextcloud ve a **Ajustes personales → Seguridad → Dispositivos y sesiones** y crea una **contraseña de aplicación** (por ejemplo "Mis 2FA"). No uses tu contraseña normal.
-2. En la app, abre **Ajustes** (engranaje) → **Sincronización** e introduce:
-   - **Servidor**: la dirección de tu Nextcloud, p. ej. `https://nube.ejemplo.com`.
-     También puedes pegar una URL WebDAV completa (`https://…/remote.php/dav/files/usuario/carpeta`).
-   - **Usuario** y la **contraseña de aplicación** del paso 1.
-   - **Contraseña maestra**: la que cifra tus códigos (mínimo 8 caracteres).
-3. Pulsa **Conectar y cifrar**. La app crea la carpeta `Mis2FA` en tu Nextcloud y sube tus cuentas cifradas en `Mis2FA/vault.json`.
+1. En la app, abre **Ajustes** (engranaje) → **Sincronización** y escribe la dirección de tu **servidor**, p. ej. `https://nube.ejemplo.com`.
+2. Pulsa **Iniciar sesión en el navegador**, entra con tu cuenta (también con 2FA o SSO), autoriza Mis 2FA y vuelve a la app. Nextcloud crea una contraseña exclusiva para este dispositivo: la app nunca ve la tuya.
+3. Escribe la **contraseña maestra**, la que cifra tus códigos (mínimo 8 caracteres), y pulsa **Conectar y cifrar**. La app crea la carpeta `Mis2FA` en tu Nextcloud y sube tus cuentas cifradas en `Mis2FA/vault.json`.
+
+Si esa contraseña deja de valer, **Volver a iniciar sesión** la renueva sin desconectar. Al desconectar, la app la revoca en Nextcloud (si hay conexión).
+
+**Con una contraseña de aplicación:** si prefieres no usar el navegador, créala en **Ajustes personales → Seguridad → Dispositivos y sesiones** y pulsa **Usar una contraseña de aplicación** en la app. En **Servidor** también puedes poner una carpeta WebDAV concreta (`https://…/remote.php/dav/files/usuario/carpeta`).
 
 ### Usar varios dispositivos
 

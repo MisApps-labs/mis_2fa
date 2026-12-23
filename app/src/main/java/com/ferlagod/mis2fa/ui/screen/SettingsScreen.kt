@@ -37,6 +37,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.Badge
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.ContentPaste
@@ -52,6 +53,7 @@ import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.LinkOff
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.OpenInBrowser
 import androidx.compose.material.icons.rounded.Password
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.School
@@ -82,6 +84,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -125,6 +128,7 @@ import com.ferlagod.mis2fa.ui.components.SettingsDivider
 import com.ferlagod.mis2fa.ui.components.SwitchRow
 import com.ferlagod.mis2fa.ui.components.relativeTime
 import com.ferlagod.mis2fa.ui.components.syncErrorText
+import com.ferlagod.mis2fa.ui.viewmodel.LoginFlowState
 import com.ferlagod.mis2fa.ui.theme.AccentGreen
 import com.ferlagod.mis2fa.ui.theme.AccentOrange
 import com.ferlagod.mis2fa.ui.theme.AccentRed
@@ -154,6 +158,11 @@ class SettingsActions(
     val onClipboardClearChange: (Int) -> Unit,
     val onTimeCorrectionChange: (Boolean) -> Unit,
     val onConnect: (server: String, user: String, appPassword: String, masterPassword: String, onResult: (SyncError?) -> Unit) -> Unit,
+    /** Inicio de sesión de Nextcloud en el navegador. */
+    val onStartLogin: (server: String) -> Unit,
+    val onRenewLogin: () -> Unit,
+    val onCancelLogin: () -> Unit,
+    val onConnectWithLogin: (masterPassword: String, onResult: (SyncError?) -> Unit) -> Unit,
     val onReenterPassword: () -> Unit,
     val onChangePassword: () -> Unit,
     val onDisconnect: () -> Unit,
@@ -178,6 +187,7 @@ fun SettingsScreen(
     settings: AppSettingsState,
     syncState: SyncState,
     syncConfig: SyncConfig?,
+    loginFlow: LoginFlowState,
     trashCount: Int,
     accountCount: Int,
     busy: Boolean,
@@ -238,7 +248,7 @@ fun SettingsScreen(
             SectionTitle(stringResource(R.string.section_sync))
             SettingsCard {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    NextcloudSection(syncState, syncConfig, busy, actions)
+                    NextcloudSection(syncState, syncConfig, loginFlow, busy, actions)
                 }
                 // La hora del servidor solo se conoce tras sincronizar con Nextcloud.
                 if (syncConfig != null && (settings.clockMeasuredAt > 0 || settings.timeCorrection)) {
@@ -591,7 +601,7 @@ private fun sortLabel(order: SortOrder): String = stringResource(
 // ----------------------------------------------------------------------
 
 @Composable
-private fun NextcloudSection(syncState: SyncState, config: SyncConfig?, busy: Boolean, actions: SettingsActions) {
+private fun NextcloudSection(syncState: SyncState, config: SyncConfig?, loginFlow: LoginFlowState, busy: Boolean, actions: SettingsActions) {
     val configured = config != null
     var confirmDisconnect by rememberSaveable { mutableStateOf(false) }
 
@@ -654,7 +664,7 @@ private fun NextcloudSection(syncState: SyncState, config: SyncConfig?, busy: Bo
 
     if (!configured) {
         Spacer(modifier = Modifier.height(14.dp))
-        ConnectForm(busy, actions)
+        ConnectForm(loginFlow, busy, actions)
         return
     }
 
@@ -665,6 +675,9 @@ private fun NextcloudSection(syncState: SyncState, config: SyncConfig?, busy: Bo
             Spacer(modifier = Modifier.width(8.dp))
             Text(stringResource(R.string.enter_master_password))
         }
+    }
+    if (syncState is SyncState.Failed && syncState.error == SyncError.AUTH || loginFlow !is LoginFlowState.Idle) {
+        BrowserLogin(loginFlow, stringResource(R.string.login_flow_again), !busy, onStart = actions.onRenewLogin, onCancel = actions.onCancelLogin)
     }
     Column {
         TextButton(onClick = actions.onSyncNow, enabled = syncState !is SyncState.Syncing && !busy) {
@@ -699,8 +712,45 @@ private fun NextcloudSection(syncState: SyncState, config: SyncConfig?, busy: Bo
     }
 }
 
+/** Botón para iniciar sesión en el navegador, con la espera y el error. */
 @Composable
-private fun ConnectForm(busy: Boolean, actions: SettingsActions) {
+private fun BrowserLogin(state: LoginFlowState, label: String, enabled: Boolean, onStart: () -> Unit, onCancel: () -> Unit) {
+    val uriHandler = LocalUriHandler.current
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (state is LoginFlowState.Starting || state is LoginFlowState.Waiting) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                Spacer(modifier = Modifier.width(10.dp))
+                Text(stringResource(R.string.login_flow_waiting), style = MaterialTheme.typography.bodySmall)
+            }
+            Row {
+                if (state is LoginFlowState.Waiting) {
+                    TextButton(onClick = { runCatching { uriHandler.openUri(state.loginUrl) } }) { Text(stringResource(R.string.login_flow_reopen)) }
+                }
+                TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
+            }
+        } else {
+            Button(onClick = onStart, enabled = enabled, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Rounded.OpenInBrowser, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(label)
+            }
+            if (state is LoginFlowState.Error) {
+                Text(stringResource(state.res), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            }
+        }
+    }
+}
+
+/**
+ * Conectar con Nextcloud: servidor → iniciar sesión en el navegador → contraseña maestra. Quien
+ * lo prefiera puede escribir el usuario y una contraseña de aplicación ([manual]).
+ */
+@Composable
+private fun ConnectForm(loginFlow: LoginFlowState, busy: Boolean, actions: SettingsActions) {
+    var manual by rememberSaveable { mutableStateOf(false) }
+    val loggedIn = loginFlow as? LoginFlowState.Done
+    val loginActive = loggedIn != null || loginFlow is LoginFlowState.Starting || loginFlow is LoginFlowState.Waiting
     var server by rememberSaveable { mutableStateOf("") }
     var user by rememberSaveable { mutableStateOf("") }
     var appPassword by remember { mutableStateOf("") }
@@ -709,18 +759,23 @@ private fun ConnectForm(busy: Boolean, actions: SettingsActions) {
     var tried by remember { mutableStateOf(false) }
     val uriHandler = LocalUriHandler.current
 
-    val missing = server.isBlank() || user.isBlank() || appPassword.isBlank() || masterPassword.isBlank()
+    val missing = masterPassword.isBlank() || (loggedIn == null && (server.isBlank() || user.isBlank() || appPassword.isBlank()))
     val masterTooShort = masterPassword.isNotEmpty() && masterPassword.length < CryptoManager.MIN_PASSWORD_LENGTH
 
     fun connect() {
         tried = true
         if (missing || busy) return
         error = null
-        actions.onConnect(server, user, appPassword, masterPassword) { result ->
+        val onResult: (SyncError?) -> Unit = { result ->
             error = result
             if (result == null) masterPassword = ""
         }
+        if (loggedIn != null) actions.onConnectWithLogin(masterPassword, onResult)
+        else actions.onConnect(server, user, appPassword, masterPassword, onResult)
     }
+
+    // La dirección que da el servidor puede diferir de la escrita.
+    LaunchedEffect(loggedIn) { if (loggedIn != null) server = loggedIn.server }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         HintCard(
@@ -733,60 +788,87 @@ private fun ConnectForm(busy: Boolean, actions: SettingsActions) {
             label = { Text(stringResource(R.string.field_server)) },
             placeholder = { Text("https://nube.ejemplo.com") },
             singleLine = true,
-            enabled = !busy,
+            enabled = !busy && !loginActive,
             isError = tried && server.isBlank(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false, imeAction = ImeAction.Next),
             shape = RoundedCornerShape(12.dp),
             modifier = Modifier.fillMaxWidth()
         )
-        OutlinedTextField(
-            value = user,
-            onValueChange = { user = it },
-            label = { Text(stringResource(R.string.field_user)) },
-            singleLine = true,
-            enabled = !busy,
-            isError = tried && user.isBlank(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, autoCorrectEnabled = false, imeAction = ImeAction.Next),
-            shape = RoundedCornerShape(12.dp),
-            modifier = Modifier.fillMaxWidth()
-        )
-        PasswordField(
-            value = appPassword,
-            onValueChange = { appPassword = it },
-            label = stringResource(R.string.field_app_password),
-            supportingText = stringResource(R.string.field_app_password_help),
-            isError = tried && appPassword.isBlank(),
-            imeAction = ImeAction.Next,
-            enabled = !busy
-        )
-        PasswordField(
-            value = masterPassword,
-            onValueChange = { masterPassword = it },
-            label = stringResource(R.string.field_master_password),
-            supportingText = if (masterTooShort) pluralStringResource(R.plurals.error_password_short, CryptoManager.MIN_PASSWORD_LENGTH, CryptoManager.MIN_PASSWORD_LENGTH)
-            else stringResource(R.string.field_master_password_help),
-            isError = tried && masterPassword.isBlank(),
-            onImeAction = ::connect,
-            enabled = !busy
-        )
-        Text(
-            stringResource(R.string.master_password_warning),
-            style = MaterialTheme.typography.bodySmall,
-            color = warningTextColor()
-        )
-        error?.let {
-            Text(syncErrorText(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-        }
-        if (tried && missing) {
-            Text(stringResource(R.string.error_required_fields), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-        }
-        Button(onClick = ::connect, enabled = !busy, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
-            if (busy) {
-                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
+        if (loggedIn != null) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = AccentGreen, modifier = Modifier.size(20.dp))
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.connecting))
-            } else {
-                Text(stringResource(R.string.connect_and_encrypt))
+                Text(
+                    stringResource(R.string.login_flow_done, loggedIn.username),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f)
+                )
+                TextButton(onClick = { error = null; tried = false; actions.onCancelLogin() }, enabled = !busy) { Text(stringResource(R.string.cancel)) }
+            }
+        } else if (!manual) {
+            BrowserLogin(
+                loginFlow, stringResource(R.string.login_flow_button), !busy,
+                onStart = { actions.onStartLogin(server) }, onCancel = actions.onCancelLogin
+            )
+        }
+        if (manual && loggedIn == null) {
+            OutlinedTextField(
+                value = user,
+                onValueChange = { user = it },
+                label = { Text(stringResource(R.string.field_user)) },
+                singleLine = true,
+                enabled = !busy,
+                isError = tried && user.isBlank(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, autoCorrectEnabled = false, imeAction = ImeAction.Next),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            )
+            PasswordField(
+                value = appPassword,
+                onValueChange = { appPassword = it },
+                label = stringResource(R.string.field_app_password),
+                supportingText = stringResource(R.string.field_app_password_help),
+                isError = tried && appPassword.isBlank(),
+                imeAction = ImeAction.Next,
+                enabled = !busy
+            )
+        }
+        // La contraseña maestra se pide al final, cuando ya se sabe con qué cuenta se conecta.
+        if (manual || loggedIn != null) {
+            PasswordField(
+                value = masterPassword,
+                onValueChange = { masterPassword = it },
+                label = stringResource(R.string.field_master_password),
+                supportingText = if (masterTooShort) pluralStringResource(R.plurals.error_password_short, CryptoManager.MIN_PASSWORD_LENGTH, CryptoManager.MIN_PASSWORD_LENGTH)
+                else stringResource(R.string.field_master_password_help),
+                isError = tried && masterPassword.isBlank(),
+                onImeAction = ::connect,
+                enabled = !busy
+            )
+            Text(
+                stringResource(R.string.master_password_warning),
+                style = MaterialTheme.typography.bodySmall,
+                color = warningTextColor()
+            )
+            error?.let {
+                Text(syncErrorText(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            }
+            if (tried && missing) {
+                Text(stringResource(R.string.error_required_fields), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            }
+            Button(onClick = ::connect, enabled = !busy, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+                if (busy) {
+                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(stringResource(R.string.connecting))
+                } else {
+                    Text(stringResource(R.string.connect_and_encrypt))
+                }
+            }
+        }
+        if (loggedIn == null) {
+            TextButton(onClick = { manual = !manual; error = null; tried = false; actions.onCancelLogin() }, enabled = !busy) {
+                Text(stringResource(if (manual) R.string.login_flow_button else R.string.login_flow_manual))
             }
         }
         TextButton(onClick = { uriHandler.openUri(HELP_URL) }) {

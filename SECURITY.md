@@ -64,7 +64,7 @@ Mis 2FA protege tus claves secretas frente a:
 - Solo **HTTPS** (`cleartextTrafficPermitted=false` y rechazo de URLs `http://`).
 - Se confía en las autoridades del sistema y en las **instaladas por el usuario**, para permitir un Nextcloud propio con CA privada. Aunque alguien interceptara el TLS, la bóveda va cifrada de extremo a extremo; lo único expuesto sería la contraseña de aplicación de Nextcloud. Ojo: esa contraseña da acceso a **todos** tus archivos de Nextcloud, no solo a `Mis2FA/`. Una CA instalada por una app maliciosa, por tu empresa (perfil de trabajo, MDM) o por un proxy de inspección podría capturarla. Si no usas una CA privada, no instales certificados de usuario; y si sospechas que la contraseña de aplicación se ha expuesto, revócala en Nextcloud (Ajustes → Seguridad → Dispositivos y sesiones).
 - Las redirecciones HTTP no se siguen (las credenciales nunca se envían a otro sitio).
-- Autenticación con *contraseña de aplicación* de Nextcloud (HTTP Basic sobre TLS).
+- Autenticación con *contraseña de aplicación* de Nextcloud (HTTP Basic sobre TLS). Lo habitual es obtenerla con el inicio de sesión en el navegador (*Login Flow v2*): la app no ve la contraseña de la cuenta, exige HTTPS en todas las direcciones que da el servidor y revoca la contraseña al desconectar o si no se llega a usar. Las creadas a mano no se revocan, porque pueden usarse en más sitios.
 
 ### Iconos de los servicios
 
