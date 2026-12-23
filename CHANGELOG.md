@@ -15,6 +15,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 - Hacer dos cambios seguidos o bloquear la app durante una sincronización mostraba un falso «No se ha podido sincronizar».
 - Con servidores Apache que comprimen las respuestas (ETag terminado en `-gzip`), los cambios no se subían nunca.
 - Si la dirección escrita redirige a otra (a `www.` o a `/nextcloud`), se usa la definitiva en lugar de dar un error genérico; la comprobación se hace sin enviar las credenciales. Si la redirección aparece más tarde, el error lo explica.
+- Al escribir la nueva contraseña maestra sin conexión, el diálogo se cerraba como si se hubiera aceptado. Ahora muestra el error, y el botón para escribirla no desaparece hasta conseguirlo.
 
 ## [1.0.0] - Sin publicar
 

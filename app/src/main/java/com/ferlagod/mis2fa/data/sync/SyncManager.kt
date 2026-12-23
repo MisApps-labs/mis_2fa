@@ -156,7 +156,9 @@ class SyncManager private constructor(context: Context) {
                 _state.value = initialState()
                 throw e
             } catch (e: Exception) {
-                _state.value = if (secure.isConfigured()) SyncState.Failed(map(e)) else SyncState.NotConfigured
+                // Si sigue faltando la contraseña maestra, se vuelve a ese estado: es el que
+                // ofrece el botón para escribirla.
+                _state.value = initialState().let { if (it is SyncState.Idle) SyncState.Failed(map(e)) else it }
                 throw SyncException(map(e), e)
             }
         }

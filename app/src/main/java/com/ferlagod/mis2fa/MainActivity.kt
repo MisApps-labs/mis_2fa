@@ -830,7 +830,7 @@ private fun AppNavigation(
             onDismiss = { showReenterPassword = false },
             onConfirm = { password ->
                 viewModel.reenterMasterPassword(password) { error ->
-                    if (error == null || error == SyncError.NETWORK) showReenterPassword = false
+                    if (error == null) showReenterPassword = false
                     else passwordError = if (error == SyncError.WRONG_PASSWORD) wrongPassword else resources.getString(syncErrorRes(error))
                 }
             }

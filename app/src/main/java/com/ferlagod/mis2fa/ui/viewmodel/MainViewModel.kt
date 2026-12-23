@@ -621,7 +621,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     /** La contraseña maestra cambió en otro dispositivo: se vuelve a conectar con la nueva. */
     fun reenterMasterPassword(masterPassword: String, onResult: (SyncError?) -> Unit) {
         val creds = syncManager.config()?.credentials ?: return onResult(SyncError.UNKNOWN)
-        connect(creds.serverUrl, creds.username, creds.appPassword, masterPassword, creds.ownPassword, onResult)
+        connect(creds.serverUrl, creds.username, creds.appPassword, masterPassword, creds.ownPassword) { error ->
+            // Con la clave ya guardada, la contraseña era correcta: si después falla la
+            // sincronización, se avisa en el inicio como cualquier otra vez.
+            onResult(error.takeIf { syncManager.config()?.key == null })
+        }
     }
 
     fun changeMasterPassword(currentPassword: String, newPassword: String, onResult: (SyncError?) -> Unit) = viewModelScope.launch {
